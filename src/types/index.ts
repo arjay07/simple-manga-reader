@@ -39,6 +39,11 @@ export interface Volume {
   format: Format;
 }
 
+/** Slim volume row the library page uses to work out per-series progress. */
+export type LibraryVolume = Pick<Volume, 'id' | 'series_id' | 'volume_number' | 'page_count'> & {
+  created_at: string;
+};
+
 export interface ProgressEntry {
   volume_id: number;
   current_page: number;

@@ -2,6 +2,8 @@
 
 import { useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { buttonStyles } from '@/components/ui/button-styles';
+import { CheckIcon } from '@/components/ui/icons';
 import { unitNoun } from '@/lib/unit-label';
 import type { SeriesKind } from '@/types';
 
@@ -58,44 +60,45 @@ export default function EndOfVolumeOverlay({
       }}
     >
       <div
-        className="mx-4 w-full max-w-sm rounded-2xl bg-white/10 p-6 text-center text-white backdrop-blur-xl"
+        role="dialog"
+        aria-label={isEnd ? `End of ${nounLower}` : `Start of ${nounLower}`}
+        data-animate
+        className="mx-4 w-full max-w-sm rounded-2xl bg-surface p-5 text-center text-foreground shadow-2xl"
         style={{ animation: 'slideUp 0.3s ease-out' }}
         onClick={(e) => e.stopPropagation()}
       >
         {isEnd && !targetId && (
           <>
-            <div className="mb-2 text-2xl">&#10003;</div>
-            <h3 className="mb-1 text-lg font-semibold">Series Complete</h3>
-            <p className="mb-5 text-sm text-white/60">
-              You&apos;ve finished the last {nounLower}.
-            </p>
+            <CheckIcon size={28} className="mx-auto mb-2 text-accent" />
+            <h3 className="mb-1 text-lg font-semibold">Series complete</h3>
+            <p className="mb-5 text-sm text-muted">You&apos;ve finished the last {nounLower}.</p>
           </>
         )}
 
         {isEnd && targetId && (
           <>
-            <p className="mb-1 text-sm text-white/60">Up next</p>
+            <p className="mb-1 text-sm text-muted">Up next</p>
             <h3 className="mb-5 text-lg font-semibold">{targetTitle}</h3>
           </>
         )}
 
         {!isEnd && targetId && (
           <>
-            <p className="mb-1 text-sm text-white/60">Previous {nounLower}</p>
+            <p className="mb-1 text-sm text-muted">Previous {nounLower}</p>
             <h3 className="mb-5 text-lg font-semibold">{targetTitle}</h3>
           </>
         )}
 
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {targetId && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 router.push(`/read/${seriesId}/${targetId}`);
               }}
-              className="w-full rounded-xl bg-accent px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-accent/80 cursor-pointer"
+              className={`${buttonStyles.primary} w-full`}
             >
-              {isEnd ? 'Continue Reading' : `Go to Previous ${noun}`}
+              {isEnd ? 'Keep reading' : `Go to ${targetTitle}`}
             </button>
           )}
           <button
@@ -103,9 +106,9 @@ export default function EndOfVolumeOverlay({
               e.stopPropagation();
               router.push(`/library/${seriesId}`);
             }}
-            className="w-full rounded-xl bg-white/10 px-4 py-2.5 text-sm text-white/80 transition-colors hover:bg-white/20 cursor-pointer"
+            className={`${buttonStyles.secondary} w-full`}
           >
-            Back to Series
+            Back to series
           </button>
         </div>
       </div>

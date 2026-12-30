@@ -49,7 +49,9 @@ export default function PageScrubBar({
   const relativeX = useCallback((clientX: number) => {
     const bar = barRef.current;
     if (!bar) return 0;
-    return clientX - bar.getBoundingClientRect().left;
+    const { left, width } = bar.getBoundingClientRect();
+    // Keep the 120px-wide preview inside the bar at either end.
+    return Math.min(Math.max(clientX - left, 60), width - 60);
   }, []);
 
   // Render thumbnail for a given page
@@ -218,7 +220,7 @@ export default function PageScrubBar({
   return (
     <div
       ref={barRef}
-      className="absolute bottom-full left-3 right-3 h-8 flex items-end cursor-pointer group overflow-visible"
+      className="relative mx-5 flex h-9 cursor-pointer items-end"
       style={{ touchAction: 'none' }}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}
@@ -237,7 +239,7 @@ export default function PageScrubBar({
             transform: 'translateX(-50%)',
           }}
         >
-          <div className="rounded-lg overflow-hidden shadow-lg bg-black/90 border border-white/20">
+          <div className="rounded-lg overflow-hidden shadow-lg border border-border bg-surface">
             {thumbnailLoading || !thumbnailSrc ? (
               <div className="w-[120px] h-[170px] bg-white/10 animate-pulse" />
             ) : (
@@ -245,29 +247,26 @@ export default function PageScrubBar({
               <img src={thumbnailSrc} alt={`Page ${hoverPage}`} className="w-[120px] h-auto" />
             )}
           </div>
-          <span className="mt-1 px-2 py-0.5 rounded bg-black/90 text-white text-xs font-medium whitespace-nowrap">
+          <span className="mt-1 px-2 py-0.5 rounded bg-surface text-xs font-medium tabular-nums whitespace-nowrap">
             Page {hoverPage}
           </span>
         </div>
       )}
 
-      {/* Track */}
-      <div className="absolute bottom-0 left-0 right-0 h-1 group-hover:h-2 transition-all duration-150 bg-white/20 rounded-full mx-2">
-        {/* Progress fill */}
+      {/* Track. The handle stays visible because touch screens have no hover. */}
+      <div className="relative mb-1.5 h-1.5 w-full rounded-full bg-white/20">
         <div
-          className={`absolute top-0 h-full bg-white/70 rounded-full transition-[width] duration-100 ${isRtl ? 'right-0' : 'left-0'}`}
+          className={`absolute top-0 h-full rounded-full bg-accent ${isRtl ? 'right-0' : 'left-0'}`}
           style={{ width: `${progress * 100}%` }}
         />
+        <div
+          className="absolute top-1/2 h-4 w-4 rounded-full bg-white shadow-md"
+          style={{
+            [isRtl ? 'right' : 'left']: `${progress * 100}%`,
+            transform: `translate(${isRtl ? '50%' : '-50%'}, -50%)`,
+          }}
+        />
       </div>
-      {/* Draggable handle - outside track so it can't be clipped */}
-      <div
-        className="absolute z-10 w-3.5 h-3.5 bg-white rounded-full shadow-md opacity-0 group-hover:opacity-100 transition-opacity duration-150 mx-2"
-        style={{
-          bottom: '-3px',
-          [isRtl ? 'right' : 'left']: `${progress * 100}%`,
-          transform: `translateX(${isRtl ? '50%' : '-50%'})`,
-        }}
-      />
     </div>
   );
 }

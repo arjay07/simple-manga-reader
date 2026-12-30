@@ -45,6 +45,9 @@ Self-hosted manga reader. Next.js 16 App Router serves both the UI and API. Volu
   - `src/lib/db-queries.ts` — `getSeries`, `getSeriesList`, `getVolume`, `getVolumesBySeries`, `getProfile`. Adopt these in new routes touching the same rows instead of inlining SQL.
   - `src/hooks/` — `useLocalStorage(key, initial[, options])` (SSR-safe, raw-string default, optional serialize/parse), `useFetch<T>(url, deps)` (aborts on unmount), `useClickOutside(ref, handler, enabled)` (also handles Escape).
 
+  - `src/components/ui/`: `Dialog` (native `<dialog>`; bottom sheet on phones, stops events reaching the reader), `SwitchRow`/`SwitchTrack`, `ProgressBar`, `buttonStyles` and the icon set. Use these instead of new inline modals, toggles or SVGs. Text on `bg-accent` is `text-accent-foreground`, not white.
+  - `src/lib/reading-status.ts`: `getNextUp`, `summarizeSeries`, `isVolumeFinished`. The library, Continue reading and the series page all derive "what to read next" from these.
+
 ### Providers (nested in layout.tsx)
 
 `ThemeProvider` → `AdminProvider` → `ProfileProvider` → children. All are client components using React context with localStorage persistence. `AdminProvider` gates destructive UI actions (delete series, rescan).
@@ -60,7 +63,7 @@ All under `src/app/api/`. Key endpoints:
 
 ### Reading progress
 
-Dual-layer persistence: localStorage caches progress immediately (`progress:{profileId}:{volumeId}`), then a debounced POST to `/api/progress` writes to SQLite and clears the localStorage entry on success.
+Dual-layer persistence: localStorage caches progress immediately (`progress:{profileId}:{volumeId}`), then a debounced POST to `/api/progress` writes to SQLite and clears the localStorage entry on success. The POST also carries `totalPages`, which fills `volumes.page_count` when it is null; `src/lib/page-counts.ts` does the same at startup for volumes that already have progress. A volume with no page count can't show progress or count as finished.
 
 ### Environment variables
 

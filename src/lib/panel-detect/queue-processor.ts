@@ -40,7 +40,13 @@ export interface QueueState {
   currentVolume?: QueueItemState;
   currentJobState?: JobState;
   startedAt?: number;
+  completedAt?: number;
   createdAt?: string;
+}
+
+/** SQLite's datetime('now') is UTC but carries no zone, which Date would read as local time. */
+function parseSqliteUtc(value: string | null): number | undefined {
+  return value ? new Date(`${value.replace(' ', 'T')}Z`).getTime() : undefined;
 }
 
 class QueueProcessor {
@@ -250,7 +256,8 @@ class QueueProcessor {
       completedVolumes,
       currentVolume: runningItem,
       currentJobState,
-      startedAt: queue.started_at ? new Date(queue.started_at).getTime() : undefined,
+      startedAt: parseSqliteUtc(queue.started_at),
+      completedAt: parseSqliteUtc(queue.completed_at),
       createdAt: queue.created_at,
     };
   }

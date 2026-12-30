@@ -9,6 +9,7 @@ import ReaderBottomBar from './ReaderBottomBar';
 import ReaderSettingsModal from './ReaderSettingsModal';
 import VerticalScrollView from './VerticalScrollView';
 import EndOfVolumeOverlay from './EndOfVolumeOverlay';
+import { buttonStyles } from '@/components/ui/button-styles';
 import { apiUrl } from '@/lib/basePath';
 import { STORAGE_KEYS } from '@/lib/constants';
 import type { SeriesKind } from '@/types';
@@ -39,6 +40,7 @@ interface MangaReaderProps {
   initialPage?: number;
   profileId?: number;
   title?: string;
+  subtitle?: string;
   initialSettings?: string;
   fallbackDirection?: string;
   nextVolumeId?: string;
@@ -55,6 +57,7 @@ export default function MangaReader({
   initialPage = 1,
   profileId,
   title = '',
+  subtitle,
   initialSettings,
   fallbackDirection,
   nextVolumeId,
@@ -955,7 +958,7 @@ export default function MangaReader({
       fetch(apiUrl('/api/progress'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ profileId, volumeId: Number(volumeId), currentPage }),
+        body: JSON.stringify({ profileId, volumeId: Number(volumeId), currentPage, totalPages }),
       })
         .then(() => {
           const key = STORAGE_KEYS.progress(profileId, volumeId);
@@ -964,7 +967,7 @@ export default function MangaReader({
         .catch((err) => console.error('Failed to save progress:', err));
     }, 5000);
     return () => clearTimeout(timer);
-  }, [profileId, volumeId, currentPage]);
+  }, [profileId, volumeId, currentPage, totalPages]);
 
   // ── Carousel animation helpers ──────────────────────────────────────────
 
@@ -3168,18 +3171,26 @@ export default function MangaReader({
 
   if (error) {
     return (
-      <div className="flex items-center justify-center h-screen bg-black text-white">
-        <p className="text-lg">{error}</p>
+      <div className="dark flex h-full items-center justify-center bg-black text-white">
+        <div className="flex flex-col items-center gap-4 px-6 text-center">
+          <p>{error}</p>
+          <button
+            onClick={() => router.push(`/library/${seriesId}`)}
+            className={buttonStyles.secondary}
+          >
+            Back to series
+          </button>
+        </div>
       </div>
     );
   }
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen bg-black text-white">
+      <div className="dark flex h-full items-center justify-center bg-black text-white">
         <div className="flex flex-col items-center gap-4">
           <div className="w-10 h-10 border-4 border-white/30 border-t-white rounded-full animate-spin" />
-          <p className="text-lg">Loading manga...</p>
+          <p className="text-sm text-white/70">Opening {subtitle ?? 'manga'}…</p>
         </div>
       </div>
     );
@@ -3188,7 +3199,7 @@ export default function MangaReader({
   return (
     <div
       ref={containerRef}
-      className={`relative w-screen h-screen bg-black overflow-hidden select-none ${isVertical ? '' : 'touch-none'}`}
+      className={`dark relative h-full w-screen bg-black overflow-hidden select-none ${isVertical ? '' : 'touch-none'}`}
       onTouchStart={handleTouchStart}
       onTouchMove={!isVertical && !spreadMode ? handleTouchMove : undefined}
       onTouchEnd={handleTouchEnd}
@@ -3201,6 +3212,7 @@ export default function MangaReader({
         <VerticalScrollView
           pdfDocument={pdfDocument}
           totalPages={totalPages}
+          currentPage={currentPage}
           onPageChange={handlePageChange}
           snapEnabled={settings.verticalSnap}
         />
@@ -3326,7 +3338,7 @@ export default function MangaReader({
             e.stopPropagation();
             router.push(`/library/${seriesId}`);
           }}
-          className="absolute top-4 left-4 z-30 w-9 h-9 flex items-center justify-center rounded-full bg-white/10 text-white/40 hover:bg-white/20 hover:text-white/90 backdrop-blur-sm transition-all duration-200 cursor-pointer"
+          className="absolute top-1.5 left-2 z-30 w-11 h-11 flex items-center justify-center rounded-full bg-black/30 text-white/60 hover:bg-black/60 hover:text-white backdrop-blur-sm transition-all duration-200 cursor-pointer"
           aria-label="Back to series"
         >
           <svg
@@ -3352,8 +3364,8 @@ export default function MangaReader({
       {smartPanelZoom && hasPanelData && !isVertical && settings.tapToAdvancePanel && (
         <button
           onClick={() => setBarsVisible((v) => !v)}
-          className={`absolute left-1/2 -translate-x-1/2 z-40 px-4 py-1 flex items-center justify-center rounded-b-lg bg-black/80 backdrop-blur-sm text-white/40 hover:text-white/70 transition-all duration-300 ease-in-out cursor-pointer ${
-            barsVisible ? 'top-[44px]' : 'top-0'
+          className={`absolute left-1/2 -translate-x-1/2 z-40 px-4 py-1 flex items-center justify-center rounded-b-lg bg-background/90 backdrop-blur-sm text-white/60 hover:text-white transition-all duration-300 ease-in-out cursor-pointer ${
+            barsVisible ? 'top-14' : 'top-0'
           }`}
           aria-label={barsVisible ? 'Hide menu' : 'Show menu'}
         >
@@ -3378,6 +3390,7 @@ export default function MangaReader({
         visible={barsVisible}
         seriesId={seriesId}
         title={title}
+        subtitle={subtitle}
         onSettingsOpen={() => {
           setSettingsModalOpen(true);
         }}

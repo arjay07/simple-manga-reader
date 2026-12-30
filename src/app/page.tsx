@@ -5,8 +5,14 @@ import { useRouter } from 'next/navigation';
 import { useProfile } from '@/components/ProfileProvider';
 import ProfileForm from '@/components/Profile/ProfileForm';
 import ProfileEditModal from '@/components/Profile/ProfileEditModal';
+import { ProfileAvatar } from '@/components/ProfileAvatar';
+import { buttonStyles } from '@/components/ui/button-styles';
+import { PencilIcon, PlusIcon } from '@/components/ui/icons';
 import { apiUrl } from '@/lib/basePath';
 import type { Profile } from '@/types';
+
+const TILE =
+  'relative flex h-28 w-28 items-center justify-center rounded-3xl text-5xl transition group-hover:ring-2 group-hover:ring-accent group-active:scale-95 md:h-32 md:w-32 md:text-6xl';
 
 export default function ProfileSelector() {
   const router = useRouter();
@@ -62,19 +68,13 @@ export default function ProfileSelector() {
     setEditingProfile(null);
   };
 
-  if (loading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
-        <div className="text-muted text-lg">Loading...</div>
-      </div>
-    );
-  }
+  if (loading) return <div className="min-h-dvh bg-background" />;
 
   const hasProfiles = profiles.length > 0;
   const showFormDirectly = !hasProfiles && !showForm;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
+    <div className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10">
       {showForm || showFormDirectly ? (
         <div className="flex flex-col items-center gap-6">
           {!hasProfiles && (
@@ -83,7 +83,7 @@ export default function ProfileSelector() {
               <p className="text-muted">Create your first profile to get started.</p>
             </div>
           )}
-          {hasProfiles && <h1 className="text-3xl font-bold text-foreground">Add Profile</h1>}
+          {hasProfiles && <h1 className="text-3xl font-bold text-foreground">Add a profile</h1>}
           <ProfileForm
             onCreated={handleProfileCreated}
             onCancel={hasProfiles ? () => setShowForm(false) : undefined}
@@ -91,43 +91,27 @@ export default function ProfileSelector() {
         </div>
       ) : (
         <div className="flex flex-col items-center gap-10">
-          <h1 className="text-3xl font-bold text-foreground md:text-4xl">
-            {manageMode ? 'Manage Profiles' : `Who's reading?`}
+          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+            {manageMode ? 'Manage profiles' : "Who's reading?"}
           </h1>
 
-          <div className="flex flex-wrap items-center justify-center gap-6">
+          <div className="flex flex-wrap items-start justify-center gap-x-4 gap-y-8">
             {profiles.map((profile) => (
               <button
                 key={profile.id}
                 onClick={() => handleProfileTap(profile)}
-                aria-label={manageMode ? `Edit ${profile.name}` : `Select ${profile.name}`}
-                className="group flex flex-col items-center gap-3 rounded-lg p-4 transition-transform hover:scale-105"
+                aria-label={manageMode ? `Edit ${profile.name}` : `Read as ${profile.name}`}
+                className="group flex w-32 flex-col items-center gap-3 rounded-2xl md:w-36"
               >
-                <div className="relative flex h-24 w-24 items-center justify-center rounded-lg bg-surface-elevated text-5xl transition-all group-hover:ring-2 group-hover:ring-accent md:h-32 md:w-32 md:text-6xl">
-                  <div className={manageMode ? 'opacity-40' : ''}>
-                    {profile.avatar ? (
-                      <span>{profile.avatar}</span>
-                    ) : (
-                      <span className="font-bold text-accent">
-                        {profile.name
-                          .split(' ')
-                          .map((w) => w[0])
-                          .join('')
-                          .toUpperCase()
-                          .slice(0, 2)}
-                      </span>
-                    )}
-                  </div>
+                <span className={`${TILE} bg-surface-elevated`}>
+                  <ProfileAvatar profile={profile} />
                   {manageMode && (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 flex items-center justify-center text-3xl md:text-4xl"
-                    >
-                      ✏️
+                    <span className="absolute -bottom-1.5 -right-1.5 flex h-9 w-9 items-center justify-center rounded-full border-4 border-background bg-accent text-accent-foreground">
+                      <PencilIcon size={14} />
                     </span>
                   )}
-                </div>
-                <span className="text-sm font-medium text-muted transition-colors group-hover:text-foreground md:text-base">
+                </span>
+                <span className="w-full truncate text-center text-base font-medium">
                   {profile.name}
                 </span>
               </button>
@@ -136,26 +120,19 @@ export default function ProfileSelector() {
             {!manageMode && (
               <button
                 onClick={() => setShowForm(true)}
-                className="group flex flex-col items-center gap-3 rounded-lg p-4 transition-transform hover:scale-105"
+                className="group flex w-32 flex-col items-center gap-3 rounded-2xl md:w-36"
               >
-                <div className="flex h-24 w-24 items-center justify-center rounded-lg border-2 border-dashed border-border text-4xl text-muted transition-all group-hover:border-accent group-hover:text-accent md:h-32 md:w-32 md:text-5xl">
-                  +
-                </div>
-                <span className="text-sm font-medium text-muted transition-colors group-hover:text-foreground md:text-base">
-                  Add Profile
+                <span className={`${TILE} border-2 border-dashed border-border text-muted`}>
+                  <PlusIcon size={32} />
                 </span>
+                <span className="text-base font-medium text-muted">Add profile</span>
               </button>
             )}
           </div>
 
-          {hasProfiles && (
-            <button
-              onClick={() => setManageMode((m) => !m)}
-              className="min-h-11 rounded-lg border border-border px-6 py-2.5 text-sm font-medium text-muted transition-colors hover:border-accent hover:text-foreground"
-            >
-              {manageMode ? 'Done' : 'Manage Profiles'}
-            </button>
-          )}
+          <button onClick={() => setManageMode((m) => !m)} className={buttonStyles.ghost}>
+            {manageMode ? 'Done' : 'Manage profiles'}
+          </button>
         </div>
       )}
 

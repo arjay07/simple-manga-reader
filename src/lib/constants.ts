@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   smartPanelZoom: 'smartPanelZoom',
   focusMode: 'focusMode',
   debugMode: 'debugMode',
+  librarySort: 'librarySort',
   progress: (profileId: number | string, volumeId: number | string) =>
     `progress:${profileId}:${volumeId}`,
 } as const;

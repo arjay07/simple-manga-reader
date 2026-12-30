@@ -2,8 +2,10 @@
 
 import Link from 'next/link';
 import { VolumeThumbnail } from './VolumeThumbnail';
-import { VolumeProgressBar, useVolumeProgress, type ProgressMap } from './VolumeProgress';
-import { unitLabel } from '@/lib/unit-label';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { CheckIcon } from '@/components/ui/icons';
+import { isVolumeFinished, type ProgressMap } from '@/lib/reading-status';
+import { unitName } from '@/lib/unit-label';
 import type { SeriesKind, Volume } from '@/types';
 
 export function VolumeGrid({
@@ -11,70 +13,69 @@ export function VolumeGrid({
   kind,
   mangadexId,
   volumes,
-  progressMap: externalProgressMap,
+  progressMap,
 }: {
   seriesId: number;
   kind: SeriesKind;
   mangadexId: string | null;
   volumes: Volume[];
-  progressMap?: ProgressMap;
+  progressMap: ProgressMap;
 }) {
-  const internalProgressMap = useVolumeProgress();
-  const progressMap = externalProgressMap ?? internalProgressMap;
+  // Two files can share a number (say, a PDF and a CBZ of volume 1). Only then
+  // does the filename tell the reader something the number doesn't.
+  const numbers = volumes.map((v) => v.volume_number);
+  const isDuplicate = (n: number | null) => numbers.indexOf(n) !== numbers.lastIndexOf(n);
 
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+    <div className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-4 sm:gap-x-4 md:grid-cols-5 lg:grid-cols-7">
       {volumes.map((volume) => {
         const progress = progressMap[volume.id];
-        const href = `/read/${seriesId}/${volume.id}`;
-
-        const isComplete =
-          progress != null &&
-          volume.page_count != null &&
-          progress.current_page >= volume.page_count;
+        const finished = isVolumeFinished(volume, progressMap);
 
         return (
           <Link
             key={volume.id}
-            href={href}
-            className="group relative rounded-lg border border-border bg-surface p-4 transition-all duration-200 hover:border-accent hover:shadow-md"
+            href={`/read/${seriesId}/${volume.id}`}
+            title={volume.title}
+            className="group block rounded-lg"
           >
-            {isComplete && (
-              <span className="absolute top-2 right-2 z-[1] flex h-5 w-5 items-center justify-center rounded-full bg-green-500 text-white">
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="12"
-                  height="12"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <polyline points="20 6 9 17 4 12" />
-                </svg>
-              </span>
-            )}
-            <VolumeThumbnail
-              seriesId={seriesId}
-              volumeId={volume.id}
-              volumeNumber={volume.volume_number}
-              kind={kind}
-              mangadexId={mangadexId}
-            />
-            <h3 className="truncate text-sm font-medium text-foreground">{volume.title}</h3>
-            {volume.volume_number != null && (
-              <p className="text-xs text-muted">{unitLabel(kind, volume.volume_number)}</p>
-            )}
-            {!progress && volume.page_count != null && (
-              <p className="text-xs text-muted-foreground">{volume.page_count} pages</p>
-            )}
-            {progress && volume.page_count != null && (
-              <VolumeProgressBar
-                currentPage={progress.current_page}
-                totalPages={volume.page_count}
+            <div className="relative">
+              <VolumeThumbnail
+                seriesId={seriesId}
+                volumeId={volume.id}
+                volumeNumber={volume.volume_number}
+                mangadexId={mangadexId}
               />
+              {finished && (
+                <span className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-foreground shadow">
+                  <CheckIcon size={14} />
+                </span>
+              )}
+            </div>
+            <h3 className="mt-2 truncate text-sm font-medium">{unitName(kind, volume)}</h3>
+            {isDuplicate(volume.volume_number) && (
+              <p className="truncate text-xs text-muted">{volume.title}</p>
+            )}
+            {finished ? (
+              <p className="text-xs text-muted">Finished</p>
+            ) : progress ? (
+              <>
+                <p className="text-xs tabular-nums text-muted">
+                  {volume.page_count != null
+                    ? `${progress.current_page} / ${volume.page_count}`
+                    : `Page ${progress.current_page}`}
+                </p>
+                {volume.page_count != null && (
+                  <ProgressBar
+                    value={progress.current_page / volume.page_count}
+                    className="mt-1.5"
+                  />
+                )}
+              </>
+            ) : (
+              volume.page_count != null && (
+                <p className="text-xs tabular-nums text-muted">{volume.page_count} pages</p>
+              )
             )}
           </Link>
         );
