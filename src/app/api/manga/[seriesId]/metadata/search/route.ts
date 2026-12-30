@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import { getDb } from '@/lib/db';
 import { searchManga } from '@/lib/mangadex';
 
-export async function GET(
-  req: NextRequest,
-  { params }: { params: Promise<{ seriesId: string }> },
-) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ seriesId: string }> }) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
+
   const { seriesId } = await params;
   const db = getDb();
 

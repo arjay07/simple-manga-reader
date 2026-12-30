@@ -68,6 +68,11 @@ docker compose up -d --build
 | `MANGA_DIR_HOST` | _(required)_ | Path to manga folder on host                 |
 | `PORT`           | `3000`       | Port to expose the app on                    |
 | `GOOGLE_API_KEY` | —            | Google API key for "Add from GDrive" feature |
+| `ADMIN_PASSWORD` | —            | Unlocks Admin Mode; locked while unset       |
+
+### Admin Mode
+
+Set `ADMIN_PASSWORD` in `.env` and restart the app. Turning on Admin Mode asks for it and keeps that device signed in for 90 days, or until you turn Admin Mode off. Changing the password signs every device out. The server checks each admin request, so reading stays open to everyone while deleting series, changing covers or metadata, panel detection, Google Drive downloads and the manga folder setting need the password. Rescanning and managing profiles do not.
 
 ### HTTPS with Caddy (optional)
 

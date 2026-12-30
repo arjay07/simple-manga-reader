@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import fs from 'fs';
 import { getDb } from '@/lib/db';
 import { fetchVolumeCoverUrl } from '@/lib/mangadex-covers';
@@ -18,9 +19,12 @@ interface VolumeRow {
 }
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ seriesId: string; volumeId: string }> },
 ) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+
   try {
     const { seriesId, volumeId } = await params;
     const db = getDb();

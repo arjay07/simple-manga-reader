@@ -14,6 +14,7 @@ services:
       - MANGA_DIR=/manga
       - DATABASE_PATH=data/manga-reader.db
       - GOOGLE_API_KEY=${GOOGLE_API_KEY:-}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD:-}
     networks:
       - caddy
     restart: unless-stopped
