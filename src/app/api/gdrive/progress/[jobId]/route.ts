@@ -1,13 +1,17 @@
 import { NextRequest } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import { downloadManager } from '@/lib/gdrive/download-manager';
 import type { DownloadEvent } from '@/lib/gdrive/types';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ jobId: string }> },
 ) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+
   const { jobId } = await params;
   const job = downloadManager.getJob(jobId);
 
@@ -51,7 +55,7 @@ export async function GET(
       downloadManager.addListener(jobId, listener);
 
       // Clean up on cancel/close
-      _request.signal.addEventListener('abort', () => {
+      request.signal.addEventListener('abort', () => {
         downloadManager.removeListener(jobId, listener);
       });
     },

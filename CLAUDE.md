@@ -40,7 +40,7 @@ Self-hosted manga reader. Next.js 16 App Router serves both the UI and API. Volu
 - **Cover images:** Stored in `public/covers/{seriesId}.jpg`. Uploaded via API or resolved by `src/lib/covers.ts`. Per-volume thumbnails go to `MANGA_DIR/<Series>/.covers/vol-<filename-with-ext>.jpg` — the file extension is part of the cache key so `Vol01.pdf` and `Vol01.cbz` resolve to distinct thumbnails.
 - **Shared foundations:**
   - `src/types/index.ts` — canonical `Profile`, `Series`, `SeriesListItem`, `Volume`, `ProgressEntry`, `ProgressEntryWithSeries`, plus `Format` re-export. Import from `@/types` instead of redefining per-file.
-  - `src/lib/constants.ts` — `STORAGE_KEYS` (theme, adminMode, profileId, smartPanelZoom, focusMode, debugMode, progress builder), `MIME_TYPES`, `mimeTypeForFormat()`. Don't inline these strings.
+  - `src/lib/constants.ts` — `STORAGE_KEYS` (theme, profileId, smartPanelZoom, focusMode, debugMode, progress builder), `MIME_TYPES`, `mimeTypeForFormat()`. Don't inline these strings.
   - `src/lib/api-response.ts` — `apiError(message, status)`, `apiSuccess(data, status)`, `parseJsonBody<T>(request)` (returns `null` on parse failure). New routes should use these instead of `NextResponse.json` + try/catch boilerplate.
   - `src/lib/db-queries.ts` — `getSeries`, `getSeriesList`, `getVolume`, `getVolumesBySeries`, `getProfile`. Adopt these in new routes touching the same rows instead of inlining SQL.
   - `src/hooks/` — `useLocalStorage(key, initial[, options])` (SSR-safe, raw-string default, optional serialize/parse), `useFetch<T>(url, deps)` (aborts on unmount), `useClickOutside(ref, handler, enabled)` (also handles Escape).
@@ -50,7 +50,11 @@ Self-hosted manga reader. Next.js 16 App Router serves both the UI and API. Volu
 
 ### Providers (nested in layout.tsx)
 
-`ThemeProvider` → `AdminProvider` → `ProfileProvider` → children. All are client components using React context with localStorage persistence. `AdminProvider` gates destructive UI actions (delete series, rescan).
+`ThemeProvider` → `AdminProvider` → `ProfileProvider` → children. All are client components using React context with localStorage persistence. `AdminProvider` mirrors the server's admin session and renders the sign-in dialog; it only hides controls.
+
+### Admin access
+
+`src/lib/admin-auth.ts` is the real check. `POST /api/admin/session` trades `ADMIN_PASSWORD` for a signed httpOnly cookie; admin route handlers start with `const denied = requireAdmin(request); if (denied) return denied;`, and `src/app/admin/layout.tsx` gates the admin pages. With no password set, admin routes answer 403. `tests/api/admin-routes.test.ts` fails for any handler that is neither guarded nor listed there as public.
 
 ### API routes
 
@@ -68,4 +72,5 @@ Dual-layer persistence: localStorage caches progress immediately (`progress:{pro
 ### Environment variables
 
 - `MANGA_DIR` — path to manga storage directory (default: `~/manga`)
+- `ADMIN_PASSWORD` — unlocks admin routes and pages; they stay locked while it is unset
 - `DATABASE_PATH` — SQLite database path relative to project root (default: `data/manga-reader.db`)

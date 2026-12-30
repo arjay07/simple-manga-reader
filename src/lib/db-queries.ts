@@ -29,6 +29,27 @@ export function getSeriesList(): SeriesListItem[] {
     .all() as SeriesListItem[];
 }
 
+/**
+ * Delete a series and every row that references it, in one transaction: either
+ * all of it goes or none does. Foreign keys are enforced, so children go first.
+ */
+export function deleteSeries(id: number): void {
+  const db = getDb();
+  const volumeIds = 'SELECT id FROM volumes WHERE series_id = ?';
+  db.transaction(() => {
+    db.prepare(
+      `DELETE FROM panel_queue_items
+       WHERE volume_id IN (${volumeIds})
+          OR queue_id IN (SELECT id FROM panel_queue WHERE series_id = ?)`,
+    ).run(id, id);
+    db.prepare('DELETE FROM panel_queue WHERE series_id = ?').run(id);
+    db.prepare(`DELETE FROM panel_data WHERE volume_id IN (${volumeIds})`).run(id);
+    db.prepare(`DELETE FROM reading_progress WHERE volume_id IN (${volumeIds})`).run(id);
+    db.prepare('DELETE FROM volumes WHERE series_id = ?').run(id);
+    db.prepare('DELETE FROM series WHERE id = ?').run(id);
+  })();
+}
+
 export function getVolume(id: number | string): Volume | undefined {
   return getDb()
     .prepare(

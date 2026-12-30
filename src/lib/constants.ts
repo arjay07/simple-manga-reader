@@ -9,7 +9,6 @@ export const FORMAT = {
 
 export const STORAGE_KEYS = {
   theme: 'theme',
-  adminMode: 'admin-mode',
   profileId: 'profileId',
   smartPanelZoom: 'smartPanelZoom',
   focusMode: 'focusMode',

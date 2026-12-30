@@ -1,15 +1,22 @@
 import { NextRequest } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import { setSetting, getMangaDir } from '@/lib/settings';
 import { apiError, apiSuccess, parseJsonBody } from '@/lib/api-response';
 import fs from 'fs';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+
   return apiSuccess({
     manga_dir: getMangaDir(),
   });
 }
 
 export async function PUT(request: NextRequest) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+
   const body = await parseJsonBody<{ manga_dir?: string }>(request);
   if (!body) {
     return apiError('Invalid JSON body', 400);

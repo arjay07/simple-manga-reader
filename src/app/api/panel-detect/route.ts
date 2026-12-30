@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import path from 'path';
 import fs from 'fs';
 import sharp from 'sharp';
@@ -13,6 +14,9 @@ import type { Format } from '@/lib/page-source';
 const VALID_STRATEGIES: DetectorName[] = ['ml', 'contour'];
 
 export async function POST(req: NextRequest) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const { seriesId, volumeId, page, confidenceThreshold, strategy } = body;
@@ -70,7 +74,9 @@ export async function POST(req: NextRequest) {
     // Run detection via the selected strategy
     const start = Date.now();
     const threshold = typeof confidenceThreshold === 'number' ? confidenceThreshold : 0.25;
-    const rawPanels = await getDetector(detectorName).detect(imageBuffer, { confidence: threshold });
+    const rawPanels = await getDetector(detectorName).detect(imageBuffer, {
+      confidence: threshold,
+    });
     const pageType = classifyPageType(rawPanels);
     const panels = assignReadingOrder(rawPanels);
     const processingTimeMs = Date.now() - start;

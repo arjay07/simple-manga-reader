@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import fs from 'fs';
 import { getDb } from '@/lib/db';
 import { getCoverPath, saveCover } from '@/lib/covers';
@@ -35,6 +36,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ seriesId: string }> },
 ) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+
   try {
     const { seriesId } = await params;
     const db = getDb();

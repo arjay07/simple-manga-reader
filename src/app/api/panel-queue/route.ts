@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import { queueProcessor } from '@/lib/panel-detect/queue-processor';
 
 export async function POST(req: NextRequest) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const { seriesId, volumeIds, confidenceThreshold = 0.25, force = false } = body;

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import { getDb } from '@/lib/db';
 import {
   getPanelDataForVolume,
@@ -26,9 +27,12 @@ export async function GET(
 }
 
 export async function DELETE(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ volumeId: string }> },
 ) {
+  const denied = requireAdmin(req);
+  if (denied) return denied;
+
   const { volumeId } = await params;
   const vid = Number(volumeId);
 

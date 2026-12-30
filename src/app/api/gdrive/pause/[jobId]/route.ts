@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import { downloadManager } from '@/lib/gdrive/download-manager';
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ jobId: string }> },
 ) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+
   const { jobId } = await params;
 
   try {

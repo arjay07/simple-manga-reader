@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import { getDb } from '@/lib/db';
 import { fetchSeriesCoverUrl } from '@/lib/mangadex-covers';
 import { downloadImageFromUrl } from '@/lib/cover-download';
 import { saveCover } from '@/lib/covers';
 
 export async function POST(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ seriesId: string }> },
 ) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+
   try {
     const { seriesId } = await params;
     const db = getDb();

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/admin-auth';
 import { getDb } from '@/lib/db';
 import { saveVolumeCover } from '@/lib/covers';
 import { ensureCoversDir } from '@/lib/pdf-utils';
@@ -20,6 +21,9 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ seriesId: string; volumeId: string }> },
 ) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+
   try {
     const { seriesId, volumeId } = await params;
     const db = getDb();
