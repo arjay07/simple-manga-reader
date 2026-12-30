@@ -1,5 +1,12 @@
 import { getDb } from '@/lib/db';
-import type { Profile, Series, SeriesListItem, Volume } from '@/types';
+import type {
+  LibraryVolume,
+  Profile,
+  ProgressEntryWithSeries,
+  Series,
+  SeriesListItem,
+  Volume,
+} from '@/types';
 
 export function getSeries(id: number | string): Series | undefined {
   return getDb()
@@ -40,4 +47,27 @@ export function getVolumesBySeries(seriesId: number | string): Volume[] {
 
 export function getProfile(id: number | string): Profile | undefined {
   return getDb().prepare('SELECT * FROM profiles WHERE id = ?').get(id) as Profile | undefined;
+}
+
+/** The few columns the library page needs from every volume, in reading order. */
+export function getLibraryVolumes(): LibraryVolume[] {
+  return getDb()
+    .prepare(
+      'SELECT id, series_id, volume_number, page_count, created_at FROM volumes ORDER BY series_id, volume_number',
+    )
+    .all() as LibraryVolume[];
+}
+
+/** Everything a profile has read, most recent first. */
+export function getProgressForProfile(profileId: number | string): ProgressEntryWithSeries[] {
+  return getDb()
+    .prepare(
+      `SELECT rp.*, v.title as volume_title, v.volume_number, v.page_count, v.series_id, s.title as series_title, s.kind as series_kind
+       FROM reading_progress rp
+       JOIN volumes v ON rp.volume_id = v.id
+       JOIN series s ON v.series_id = s.id
+       WHERE rp.profile_id = ?
+       ORDER BY rp.updated_at DESC`,
+    )
+    .all(profileId) as ProgressEntryWithSeries[];
 }

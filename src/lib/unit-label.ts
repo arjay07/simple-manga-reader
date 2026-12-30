@@ -32,3 +32,16 @@ export function unitLabel(kind: SeriesKind, number: number | null | undefined): 
 export function endOfUnitLabel(kind: SeriesKind): string {
   return `End of ${unitNoun(kind)}`;
 }
+
+/** A counted noun, e.g. "1 volume" / "24 chapters". */
+export function unitCount(kind: SeriesKind, count: number): string {
+  return `${count} ${unitNoun(kind).toLowerCase()}${count === 1 ? '' : 's'}`;
+}
+
+/** Spelled-out label for headings and cards, e.g. "Volume 3"; falls back to the title. */
+export function unitName(
+  kind: SeriesKind,
+  volume: { title: string; volume_number: number | null },
+): string {
+  return volume.volume_number == null ? volume.title : `${unitNoun(kind)} ${volume.volume_number}`;
+}

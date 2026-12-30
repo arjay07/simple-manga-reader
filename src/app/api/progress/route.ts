@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { getDb } from '@/lib/db';
+import { getProgressForProfile } from '@/lib/db-queries';
 import { apiError, apiSuccess, parseJsonBody } from '@/lib/api-response';
 
 export async function GET(request: NextRequest) {
@@ -29,20 +30,7 @@ export async function GET(request: NextRequest) {
       return apiSuccess(progress ?? null);
     }
 
-    const progress = db
-      .prepare(
-        `
-      SELECT rp.*, v.title as volume_title, v.volume_number, v.page_count, v.series_id, s.title as series_title, s.kind as series_kind
-      FROM reading_progress rp
-      JOIN volumes v ON rp.volume_id = v.id
-      JOIN series s ON v.series_id = s.id
-      WHERE rp.profile_id = ?
-      ORDER BY rp.updated_at DESC
-    `,
-      )
-      .all(profileId);
-
-    return apiSuccess(progress);
+    return apiSuccess(getProgressForProfile(profileId));
   } catch (error) {
     console.error('Failed to fetch reading progress:', error);
     return apiError('Failed to fetch reading progress');
@@ -54,11 +42,12 @@ export async function POST(request: NextRequest) {
     profileId?: number;
     volumeId?: number;
     currentPage?: number;
+    totalPages?: number;
   }>(request);
   if (!body) {
     return apiError('Invalid JSON body', 400);
   }
-  const { profileId, volumeId, currentPage } = body;
+  const { profileId, volumeId, currentPage, totalPages } = body;
 
   if (!profileId || !volumeId || currentPage === undefined) {
     return apiError('profileId, volumeId, and currentPage are required', 400);
@@ -75,6 +64,16 @@ export async function POST(request: NextRequest) {
         updated_at = CURRENT_TIMESTAMP
     `,
     ).run(profileId, volumeId, currentPage);
+
+    // The reader has the document open, so it knows the page count even for
+    // volumes panel detection never ran on. Without a count, a volume can never
+    // show progress or count as finished. Never overwrite a server-side count.
+    if (Number.isInteger(totalPages) && totalPages! > 0) {
+      db.prepare('UPDATE volumes SET page_count = ? WHERE id = ? AND page_count IS NULL').run(
+        totalPages,
+        volumeId,
+      );
+    }
 
     const progress = db
       .prepare('SELECT * FROM reading_progress WHERE profile_id = ? AND volume_id = ?')

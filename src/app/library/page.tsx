@@ -1,90 +1,40 @@
-import { getDb } from '@/lib/db';
 import { getMangaDir } from '@/lib/settings';
-import { SeriesCard } from '@/components/Library/SeriesCard';
-import { ContinueReading } from '@/components/Library/ContinueReading';
-import { HeaderMenu } from '@/components/HeaderMenu';
+import { getLibraryVolumes, getSeriesList } from '@/lib/db-queries';
+import { getActiveProgress } from '@/lib/active-profile';
+import { LibraryView } from '@/components/Library/LibraryView';
+import { PageHeader } from '@/components/PageHeader';
 import { GDriveOverlay } from '@/components/GDrive/GDriveOverlay';
-import type { SeriesKind } from '@/types';
+import { BookIcon } from '@/components/ui/icons';
 
 export const dynamic = 'force-dynamic';
 
-interface SeriesRow {
-  id: number;
-  title: string;
-  folder_name: string;
-  cover_path: string | null;
-  mangadex_id: string | null;
-  kind: SeriesKind;
-  volume_count: number;
-}
-
-export default function LibraryPage() {
-  const mangaDir = getMangaDir();
-  const db = getDb();
-  const series = db
-    .prepare(
-      `
-    SELECT s.*, COUNT(v.id) as volume_count
-    FROM series s
-    LEFT JOIN volumes v ON v.series_id = s.id
-    GROUP BY s.id
-    ORDER BY s.title
-  `,
-    )
-    .all() as SeriesRow[];
+export default async function LibraryPage() {
+  const series = getSeriesList();
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
-          <h1 className="text-2xl font-bold text-foreground">Library</h1>
-          <HeaderMenu />
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-7xl px-4 py-6">
-        <ContinueReading />
+    <div className="min-h-dvh bg-background">
+      <PageHeader title="Library" showBack={false} />
+      <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
         {series.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-24 text-center">
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              width="48"
-              height="48"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="mb-4 text-muted"
-            >
-              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-            </svg>
-            <p className="text-lg text-muted">No manga found</p>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Add folders containing PDF files to:
+          <div className="flex flex-col items-center py-24 text-center">
+            <BookIcon size={44} strokeWidth={1.5} className="mb-4 text-muted" />
+            <h2 className="text-lg font-semibold">Your library is empty</h2>
+            <p className="mt-2 max-w-sm text-sm text-muted">
+              Add a folder for each series, with its PDF or CBZ volumes inside, to:
             </p>
-            <code className="mt-1 rounded bg-surface-elevated px-3 py-1 text-sm text-foreground">
-              {mangaDir}
+            <code className="mt-3 max-w-full break-all rounded-lg bg-surface-elevated px-3 py-1.5 text-sm">
+              {getMangaDir()}
             </code>
-            <p className="mt-3 text-sm text-muted-foreground">
-              Each subfolder becomes a series. Then click <strong>Rescan</strong> above.
+            <p className="mt-3 text-sm text-muted">
+              Then open the menu at the top right and choose Rescan library.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-            {series.map((s) => (
-              <SeriesCard
-                key={s.id}
-                id={s.id}
-                title={s.title}
-                volumeCount={s.volume_count}
-                kind={s.kind}
-                mangadexId={s.mangadex_id}
-              />
-            ))}
-          </div>
+          <LibraryView
+            series={series}
+            volumes={getLibraryVolumes()}
+            initialProgress={await getActiveProgress()}
+          />
         )}
       </main>
       <GDriveOverlay />

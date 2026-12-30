@@ -251,7 +251,7 @@ function FormView({
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-hover transition-colors disabled:opacity-50"
+          className="w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground hover:bg-accent-hover transition-colors disabled:opacity-50"
         >
           {submitting ? 'Starting...' : 'Start Download'}
         </button>

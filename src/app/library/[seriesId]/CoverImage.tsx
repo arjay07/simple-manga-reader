@@ -16,7 +16,7 @@ export function CoverImage({ series }: CoverImageProps) {
 
   if (imgError) {
     return (
-      <div className="flex aspect-[2/3] w-full items-center justify-center rounded-lg bg-accent/20">
+      <div className="flex aspect-[2/3] w-full items-center justify-center rounded-xl bg-accent/20">
         <span className="px-4 text-center text-lg font-semibold text-foreground">
           {series.title}
         </span>
@@ -25,7 +25,7 @@ export function CoverImage({ series }: CoverImageProps) {
   }
 
   return (
-    <div className="relative aspect-[2/3] w-full overflow-hidden rounded-lg">
+    <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={apiUrl(`/api/manga/${series.id}/cover`)}

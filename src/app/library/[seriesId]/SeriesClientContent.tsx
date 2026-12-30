@@ -1,17 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useVolumeProgress } from '@/components/Library/VolumeProgress';
 import { VolumeGrid } from '@/components/Library/VolumeGrid';
 import { ChapterList } from '@/components/Library/ChapterList';
 import { CoverImage } from './CoverImage';
 import { SeriesContinueButton } from './SeriesContinueButton';
-import { SeriesProgressBar } from './SeriesProgressBar';
+import { SeriesDescription } from './SeriesDescription';
 import { useAdmin } from '@/components/AdminProvider';
+import { Dialog } from '@/components/ui/Dialog';
+import { buttonStyles } from '@/components/ui/button-styles';
+import { MoreIcon, SearchIcon, TrashIcon } from '@/components/ui/icons';
+import { useClickOutside } from '@/hooks/useClickOutside';
 import { apiUrl } from '@/lib/basePath';
-import { unitNoun } from '@/lib/unit-label';
-import type { Series, Volume } from '@/types';
+import { summarizeSeries } from '@/lib/reading-status';
+import { unitCount, unitNoun } from '@/lib/unit-label';
+import type { ProgressEntry, Series, Volume } from '@/types';
+
+const MENU_ITEM =
+  'flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm transition-colors hover:bg-surface-elevated disabled:opacity-50';
 
 interface MetadataCandidate {
   mangadexId: string;
@@ -23,15 +31,27 @@ interface MetadataCandidate {
 export function SeriesClientContent({
   series: initialSeries,
   volumes,
+  initialProgress,
 }: {
   series: Series;
   volumes: Volume[];
+  initialProgress: ProgressEntry[];
 }) {
-  const progressMap = useVolumeProgress();
+  const progressMap = useVolumeProgress(initialProgress);
+  const summary = useMemo(() => summarizeSeries(volumes, progressMap), [volumes, progressMap]);
   const { isAdmin } = useAdmin();
   const router = useRouter();
 
   const [series, setSeries] = useState(initialSeries);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  useClickOutside(
+    menuRef,
+    useCallback(() => setMenuOpen(false), []),
+    menuOpen,
+  );
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [searchTitle, setSearchTitle] = useState(initialSeries.title);
@@ -46,13 +66,14 @@ export function SeriesClientContent({
   const selectedCandidate = candidates[selectedIndex] ?? null;
 
   async function handleDelete() {
-    if (!confirm(`Delete "${series.title}" from the library?`)) return;
     setDeleting(true);
+    setDeleteError('');
     try {
       const res = await fetch(apiUrl(`/api/manga/${series.id}`), { method: 'DELETE' });
       if (!res.ok) throw new Error('Delete failed');
       router.push('/library');
     } catch {
+      setDeleteError('The series could not be deleted. Check the server log for the reason.');
       setDeleting(false);
     }
   }
@@ -161,10 +182,9 @@ export function SeriesClientContent({
         await new Promise((r) => setTimeout(r, 250));
       }
       try {
-        const res = await fetch(
-          apiUrl(`/api/manga/${seriesId}/${vol.id}/cover/generate-web`),
-          { method: 'POST' },
-        );
+        const res = await fetch(apiUrl(`/api/manga/${seriesId}/${vol.id}/cover/generate-web`), {
+          method: 'POST',
+        });
         if (!res.ok) {
           failures += 1;
           console.error(`Volume ${vol.id} cover fetch failed: ${res.status}`);
@@ -191,159 +211,214 @@ export function SeriesClientContent({
     setErrorMsg('');
   }
 
+  const noun = unitNoun(series.kind).toLowerCase();
+
   return (
     <>
-      <div className="flex flex-col gap-6 md:flex-row">
-        <div className="w-full max-w-[240px] shrink-0">
-          <CoverImage series={series} />
+      <section className="relative isolate pb-2 pt-3 sm:pt-6">
+        {/* The cover, blown up and blurred, tints the top of the page. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 -top-14 -z-10 h-80 w-screen -translate-x-1/2 overflow-hidden opacity-25 [mask-image:linear-gradient(black,transparent)]"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={apiUrl(`/api/manga/${series.id}/cover`)}
+            alt=""
+            className="h-full w-full scale-125 object-cover blur-3xl"
+            onError={(e) => (e.currentTarget.style.display = 'none')}
+          />
         </div>
 
-        <div className="flex-1">
-          <h1 className="text-3xl font-bold text-foreground">{series.title}</h1>
-          {series.author && <p className="mt-1 text-muted">{series.author}</p>}
-          {series.description && (
-            <p className="mt-3 text-sm text-foreground/80">{series.description}</p>
-          )}
-          <p className="mt-2 text-sm text-muted">
-            {volumes.length} {unitNoun(series.kind).toLowerCase()}
-            {volumes.length === 1 ? '' : 's'}
-          </p>
+        <div className="grid grid-cols-[7rem_1fr] items-end gap-x-4 sm:grid-cols-[13rem_1fr] sm:items-start sm:gap-x-8">
+          <div className="sm:row-span-2">
+            <CoverImage series={series} />
+          </div>
+          <div className="min-w-0 self-end sm:self-start">
+            <h1 className="text-balance break-words text-2xl font-bold leading-tight tracking-tight sm:text-4xl">
+              {series.title}
+            </h1>
+            {series.author && <p className="mt-1.5 text-sm text-muted">{series.author}</p>}
+            <p className="mt-1.5 text-sm tabular-nums text-muted">
+              {summary.finishedCount > 0
+                ? `${summary.finishedCount} of ${unitCount(series.kind, volumes.length)} read`
+                : unitCount(series.kind, volumes.length)}
+            </p>
+          </div>
 
-          {volumes.length > 0 && (
-            <div className="mt-4 space-y-3">
+          <div className="col-span-2 mt-5 sm:col-span-1 sm:col-start-2">
+            <div className="flex items-center gap-2">
               <SeriesContinueButton
                 seriesId={series.id}
                 kind={series.kind}
                 volumes={volumes}
                 progressMap={progressMap}
               />
-              <SeriesProgressBar volumes={volumes} progressMap={progressMap} />
-            </div>
-          )}
-
-          {isAdmin && (
-            <div className="mt-4 flex items-center gap-2">
-              <button
-                onClick={handleOpenModal}
-                disabled={modalOpen}
-                className="rounded-md bg-surface px-3 py-1.5 text-sm text-foreground border border-border hover:bg-border transition-colors disabled:opacity-50"
-              >
-                Fetch Metadata
-              </button>
-              <button
-                onClick={handleDelete}
-                disabled={deleting}
-                className="rounded-md bg-surface px-3 py-1.5 text-sm text-red-500 border border-border hover:bg-border transition-colors disabled:opacity-50"
-              >
-                {deleting ? 'Deleting…' : 'Delete Series'}
-              </button>
-            </div>
-          )}
-
-          {bulkProgress && (
-            <p className="mt-3 text-sm text-muted">
-              Fetching covers… {bulkProgress.done}/{bulkProgress.total}
-            </p>
-          )}
-          {bulkError && (
-            <button
-              onClick={() => setBulkError(null)}
-              className="mt-3 block text-sm text-red-500 hover:underline"
-              title="Click to dismiss"
-            >
-              {bulkError}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Candidate selection modal */}
-      {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-xl rounded-xl bg-surface shadow-xl border border-border flex flex-col max-h-[90vh]">
-            <div className="p-6 pb-4 border-b border-border shrink-0">
-              <h2 className="text-lg font-semibold text-foreground">Search MangaDex</h2>
-              <p className="mt-1 text-sm text-muted">
-                Edit the title if it&apos;s wrong, then pick the matching entry.
-              </p>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  runSearch(searchTitle);
-                }}
-                className="mt-3 flex gap-2"
-              >
-                <input
-                  type="text"
-                  value={searchTitle}
-                  onChange={(e) => setSearchTitle(e.target.value)}
-                  disabled={searching || saving}
-                  className="flex-1 rounded-md border border-border bg-background px-3 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-foreground disabled:opacity-50"
-                  placeholder="Series title"
-                />
-                <button
-                  type="submit"
-                  disabled={searching || saving || !searchTitle.trim()}
-                  className="rounded-md bg-foreground px-3 py-1.5 text-sm text-background hover:opacity-90 transition-opacity disabled:opacity-50"
-                >
-                  {searching ? 'Searching…' : 'Search'}
-                </button>
-              </form>
-            </div>
-
-            <div className="overflow-y-auto flex-1 p-4 space-y-2">
-              {searching && candidates.length === 0 && (
-                <p className="px-2 py-4 text-sm text-muted">Searching MangaDex…</p>
-              )}
-              {!searching && candidates.length === 0 && !errorMsg && (
-                <p className="px-2 py-4 text-sm text-muted">No results yet.</p>
-              )}
-              {candidates.map((c, i) => (
-                <button
-                  key={c.mangadexId}
-                  onClick={() => setSelectedIndex(i)}
-                  className={`w-full text-left rounded-lg border p-3 transition-colors ${
-                    i === selectedIndex
-                      ? 'border-foreground bg-background'
-                      : 'border-border hover:border-muted'
-                  }`}
-                >
-                  <p className="font-medium text-foreground text-sm">{c.title}</p>
-                  {c.author && <p className="text-xs text-muted mt-0.5">{c.author}</p>}
-                  {c.description && (
-                    <p className="text-xs text-foreground/70 mt-1 line-clamp-2">{c.description}</p>
+              {isAdmin && (
+                <div className="relative" ref={menuRef}>
+                  <button
+                    onClick={() => setMenuOpen((v) => !v)}
+                    aria-label="Manage series"
+                    aria-expanded={menuOpen}
+                    className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-elevated transition-colors hover:bg-border"
+                  >
+                    <MoreIcon />
+                  </button>
+                  {menuOpen && (
+                    <div className="absolute right-0 top-full z-10 mt-1 w-56 overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-xl sm:left-0 sm:right-auto">
+                      <button
+                        onClick={() => {
+                          setMenuOpen(false);
+                          handleOpenModal();
+                        }}
+                        className={MENU_ITEM}
+                      >
+                        <SearchIcon size={18} className="text-muted" />
+                        Fetch metadata
+                      </button>
+                      <button
+                        onClick={() => {
+                          setMenuOpen(false);
+                          setDeleteError('');
+                          setConfirmingDelete(true);
+                        }}
+                        className={`${MENU_ITEM} text-danger`}
+                      >
+                        <TrashIcon size={18} />
+                        Delete series
+                      </button>
+                    </div>
                   )}
-                </button>
-              ))}
+                </div>
+              )}
             </div>
 
-            {errorMsg && <p className="px-6 pb-2 text-sm text-red-500">{errorMsg}</p>}
+            {series.description && <SeriesDescription text={series.description} />}
 
-            <div className="p-6 pt-4 border-t border-border shrink-0 flex justify-end gap-3">
-              <button
-                onClick={handleDismiss}
-                disabled={saving}
-                className="rounded-md px-4 py-2 text-sm text-muted hover:text-foreground transition-colors"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleConfirm}
-                disabled={saving || !selectedCandidate}
-                className="rounded-md bg-foreground px-4 py-2 text-sm text-background hover:opacity-90 transition-opacity disabled:opacity-50"
-              >
-                {saving ? 'Saving…' : 'Save Metadata'}
-              </button>
-            </div>
+            {bulkProgress && (
+              <p role="status" className="mt-3 text-sm tabular-nums text-muted">
+                Fetching covers… {bulkProgress.done}/{bulkProgress.total}
+              </p>
+            )}
+            {bulkError && (
+              <p role="alert" className="mt-3 text-sm text-danger">
+                {bulkError}
+              </p>
+            )}
           </div>
         </div>
-      )}
+      </section>
 
-      <section className="mt-8">
-        <h2 className="mb-4 text-xl font-semibold text-foreground">{unitNoun(series.kind)}s</h2>
+      <Dialog
+        open={confirmingDelete}
+        onClose={() => setConfirmingDelete(false)}
+        title="Delete this series?"
+        footer={
+          <>
+            <button
+              onClick={() => setConfirmingDelete(false)}
+              disabled={deleting}
+              className={buttonStyles.ghost}
+            >
+              Keep series
+            </button>
+            <button onClick={handleDelete} disabled={deleting} className={buttonStyles.danger}>
+              {deleting ? 'Deleting…' : 'Delete series'}
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm leading-relaxed text-muted">
+          This removes {series.title}, its covers, and everyone&apos;s reading progress in it. The
+          files stay in your manga folder, so the next rescan adds the series back without that
+          progress.
+        </p>
+        {deleteError && (
+          <p role="alert" className="mt-3 text-sm text-danger">
+            {deleteError}
+          </p>
+        )}
+      </Dialog>
+
+      <Dialog
+        open={modalOpen}
+        onClose={() => !saving && handleDismiss()}
+        title="Find on MangaDex"
+        width="sm:max-w-xl"
+        footer={
+          <>
+            <button onClick={handleDismiss} disabled={saving} className={buttonStyles.ghost}>
+              Cancel
+            </button>
+            <button
+              onClick={handleConfirm}
+              disabled={saving || !selectedCandidate}
+              className={buttonStyles.primary}
+            >
+              {saving ? 'Saving…' : 'Use this match'}
+            </button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted">
+          Edit the title if it&apos;s wrong, then pick the matching entry.
+        </p>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            runSearch(searchTitle);
+          }}
+          className="mt-3 flex gap-2"
+        >
+          <input
+            type="text"
+            aria-label="Series title"
+            value={searchTitle}
+            onChange={(e) => setSearchTitle(e.target.value)}
+            disabled={searching || saving}
+            className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-background px-3 text-base disabled:opacity-50 sm:text-sm"
+          />
+          <button
+            type="submit"
+            disabled={searching || saving || !searchTitle.trim()}
+            className={buttonStyles.secondary}
+          >
+            Search
+          </button>
+        </form>
+        {errorMsg && (
+          <p role="alert" className="mt-3 text-sm text-danger">
+            {errorMsg}
+          </p>
+        )}
+        <div className="mt-3 space-y-2">
+          {searching && <p className="py-4 text-sm text-muted">Searching MangaDex…</p>}
+          {candidates.map((c, i) => (
+            <button
+              key={c.mangadexId}
+              onClick={() => setSelectedIndex(i)}
+              aria-pressed={i === selectedIndex}
+              className={`w-full rounded-xl border p-3 text-left transition-colors ${
+                i === selectedIndex
+                  ? 'border-accent bg-accent/10'
+                  : 'border-border hover:bg-surface-elevated'
+              }`}
+            >
+              <span className="block text-sm font-medium">{c.title}</span>
+              {c.author && <span className="mt-0.5 block text-xs text-muted">{c.author}</span>}
+              {c.description && (
+                <span className="mt-1 line-clamp-2 text-xs text-muted">{c.description}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      </Dialog>
+
+      <section className="mt-6">
+        <h2 className="mb-3 text-lg font-semibold">{unitNoun(series.kind)}s</h2>
         {volumes.length === 0 ? (
-          <p className="text-muted">
-            No {unitNoun(series.kind).toLowerCase()}s found for this series.
+          <p className="text-sm text-muted">
+            No {noun}s found. Add files to this series&apos; folder, then rescan the library.
           </p>
         ) : series.kind === 'chapter' ? (
           <ChapterList

@@ -9,6 +9,8 @@ const RESIZE_DEBOUNCE_MS = 300;
 interface VerticalScrollViewProps {
   pdfDocument: DocumentSource;
   totalPages: number;
+  /** Page to show. Scrolls there on load and whenever it changes from outside. */
+  currentPage: number;
   onPageChange: (page: number) => void;
   snapEnabled?: boolean;
 }
@@ -16,6 +18,7 @@ interface VerticalScrollViewProps {
 export default function VerticalScrollView({
   pdfDocument,
   totalPages,
+  currentPage,
   onPageChange,
   snapEnabled = false,
 }: VerticalScrollViewProps) {
@@ -24,6 +27,10 @@ export default function VerticalScrollView({
   const renderedPages = useRef<Set<number>>(new Set());
   const visiblePages = useRef<Set<number>>(new Set());
   const aspectRatio = useRef<number>(1.4); // default until measured
+  const targetPage = useRef(currentPage);
+  // Last page reported by scrolling; null until the first scroll into place, so
+  // the top of the document is never mistaken for the reader's position.
+  const reportedPage = useRef<number | null>(null);
 
   // Apply placeholder dimensions to all canvases based on stored aspect ratio
   const applyPlaceholderSizes = useCallback(() => {
@@ -43,6 +50,37 @@ export default function VerticalScrollView({
     }
   }, []);
 
+  const scrollToPage = useCallback((pageNum: number) => {
+    const container = containerRef.current;
+    const canvas = canvasRefs.current[pageNum - 1];
+    if (!container || !canvas) return;
+    reportedPage.current = pageNum;
+    container.scrollTop +=
+      canvas.getBoundingClientRect().top - container.getBoundingClientRect().top;
+  }, []);
+
+  useEffect(() => {
+    targetPage.current = currentPage;
+    if (reportedPage.current !== null && reportedPage.current !== currentPage) {
+      scrollToPage(currentPage);
+    }
+  }, [currentPage, scrollToPage]);
+
+  // The current page is the one crossing the middle of the viewport.
+  const handleScroll = useCallback(() => {
+    const container = containerRef.current;
+    if (!container || reportedPage.current === null) return;
+    const rect = container.getBoundingClientRect();
+    const middle = rect.top + rect.height / 2;
+    const index = canvasRefs.current.findIndex(
+      (canvas) => canvas && canvas.getBoundingClientRect().bottom > middle,
+    );
+    if (index >= 0 && index + 1 !== reportedPage.current) {
+      reportedPage.current = index + 1;
+      onPageChange(index + 1);
+    }
+  }, [onPageChange]);
+
   // Measure page 1 aspect ratio and set all placeholder dimensions
   useEffect(() => {
     let cancelled = false;
@@ -54,13 +92,14 @@ export default function VerticalScrollView({
       const vp = page.getViewport({ scale: 1 });
       aspectRatio.current = vp.height / vp.width;
       applyPlaceholderSizes();
+      scrollToPage(targetPage.current);
     }
 
     init();
     return () => {
       cancelled = true;
     };
-  }, [pdfDocument, totalPages, applyPlaceholderSizes]);
+  }, [pdfDocument, totalPages, applyPlaceholderSizes, scrollToPage]);
 
   // Render a single page onto its canvas
   const renderPage = useCallback(
@@ -109,7 +148,7 @@ export default function VerticalScrollView({
     canvas.style.height = `${height}px`;
   }, []);
 
-  // IntersectionObserver for lazy rendering + page tracking
+  // IntersectionObserver for lazy rendering
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -120,9 +159,6 @@ export default function VerticalScrollView({
 
     const observer = new IntersectionObserver(
       (entries) => {
-        let maxRatio = 0;
-        let mostVisiblePage = 1;
-
         for (const entry of entries) {
           const pageNum = Number(entry.target.getAttribute('data-page'));
           if (!pageNum) continue;
@@ -135,21 +171,11 @@ export default function VerticalScrollView({
             visiblePages.current.delete(pageNum);
             clearPage(pageNum, canvas);
           }
-
-          if (entry.intersectionRatio > maxRatio) {
-            maxRatio = entry.intersectionRatio;
-            mostVisiblePage = pageNum;
-          }
-        }
-
-        if (maxRatio > 0) {
-          onPageChange(mostVisiblePage);
         }
       },
       {
         root: container,
         rootMargin: `${margin}px 0px ${margin}px 0px`,
-        threshold: [0, 0.25, 0.5, 0.75, 1],
       },
     );
 
@@ -159,7 +185,7 @@ export default function VerticalScrollView({
     }
 
     return () => observer.disconnect();
-  }, [pdfDocument, totalPages, onPageChange, renderPage, clearPage]);
+  }, [pdfDocument, totalPages, renderPage, clearPage]);
 
   // Debounced resize: update placeholders and re-render buffered pages only
   useEffect(() => {
@@ -222,6 +248,7 @@ export default function VerticalScrollView({
     <div
       ref={containerRef}
       data-reader-surface
+      onScroll={handleScroll}
       className="w-full h-full overflow-y-auto overflow-x-hidden"
       onTouchEnd={snapEnabled ? handleTouchEnd : undefined}
     >

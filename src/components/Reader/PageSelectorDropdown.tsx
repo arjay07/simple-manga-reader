@@ -74,7 +74,7 @@ export default function PageSelectorDropdown({
   return (
     <div
       ref={dropdownRef}
-      className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-40 max-h-64 overflow-y-auto rounded-lg bg-black/90 backdrop-blur-sm border border-white/20 shadow-xl"
+      className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-40 max-h-64 overflow-y-auto overscroll-contain touch-pan-y rounded-xl border border-border bg-surface shadow-xl"
       onClick={(e) => e.stopPropagation()}
     >
       <div ref={listRef} className="py-1">
@@ -83,10 +83,10 @@ export default function PageSelectorDropdown({
             key={page}
             data-active={page === currentPage ? 'true' : undefined}
             onClick={(e) => handlePageClick(page, e)}
-            className={`w-full px-4 py-1.5 text-sm text-left cursor-pointer transition-colors ${
+            className={`flex min-h-10 w-full items-center px-4 text-sm tabular-nums transition-colors ${
               page === currentPage
-                ? 'bg-white/20 text-white font-medium'
-                : 'text-white/70 hover:bg-white/10 hover:text-white'
+                ? 'bg-accent font-medium text-accent-foreground'
+                : 'text-muted hover:bg-surface-elevated hover:text-foreground'
             }`}
           >
             Page {page}

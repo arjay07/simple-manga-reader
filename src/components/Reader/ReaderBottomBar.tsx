@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import type { DocumentSource } from './document-source';
+import { ChevronUpIcon } from '@/components/ui/icons';
 import PageScrubBar from './PageScrubBar';
 import PageSelectorDropdown from './PageSelectorDropdown';
 
@@ -31,8 +32,8 @@ export default function ReaderBottomBar({
 
   const pageText =
     spreadMode && currentPage + 1 <= totalPages
-      ? `Pages ${currentPage}-${currentPage + 1} / ${totalPages}`
-      : `Page ${currentPage} / ${totalPages}`;
+      ? `Pages ${currentPage}–${currentPage + 1} of ${totalPages}`
+      : `Page ${currentPage} of ${totalPages}`;
 
   const progress = totalPages > 1 ? (currentPage - 1) / (totalPages - 1) : 0;
 
@@ -40,13 +41,6 @@ export default function ReaderBottomBar({
     e.stopPropagation();
     setDropdownOpen((v) => !v);
   }, []);
-
-  const handlePageChange = useCallback(
-    (page: number) => {
-      onPageChange(page);
-    },
-    [onPageChange],
-  );
 
   return (
     <>
@@ -58,7 +52,7 @@ export default function ReaderBottomBar({
           }`}
         >
           <div
-            className={`h-full bg-white/50 transition-[width] duration-200 ${isRtl ? 'ml-auto' : ''}`}
+            className={`h-full bg-accent transition-[width] duration-200 ${isRtl ? 'ml-auto' : ''}`}
             style={{ width: `${progress * 100}%` }}
           />
         </div>
@@ -66,40 +60,39 @@ export default function ReaderBottomBar({
 
       {/* Full bottom bar */}
       <div
-        className={`absolute bottom-0 left-0 right-0 z-30 overflow-visible transition-transform duration-300 ease-in-out ${
+        inert={!visible}
+        className={`absolute bottom-0 left-0 right-0 z-30 bg-background/90 text-foreground backdrop-blur-sm transition-transform duration-300 ease-in-out ${
           visible ? 'translate-y-0' : 'translate-y-full'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Scrub bar positioned above the bottom bar */}
         {!isVertical && (
-          <div className={visible ? '' : 'pointer-events-none'}>
-            <PageScrubBar
-              currentPage={currentPage}
-              totalPages={totalPages}
-              pdfDocument={pdfDocument}
-              onPageChange={handlePageChange}
-              direction={direction}
-            />
-          </div>
+          <PageScrubBar
+            currentPage={currentPage}
+            totalPages={totalPages}
+            pdfDocument={pdfDocument}
+            onPageChange={onPageChange}
+            direction={direction}
+          />
         )}
 
-        {/* Bottom bar content */}
-        <div className="relative flex items-center justify-center px-4 py-3 bg-black/80 backdrop-blur-sm text-white text-sm">
+        <div className="relative flex items-center justify-center pb-1.5">
           <button
             onClick={toggleDropdown}
-            className="cursor-pointer hover:text-white/80 transition-colors px-2 py-1 rounded hover:bg-white/10"
+            aria-expanded={dropdownOpen}
+            aria-label={`${pageText}. Choose a page`}
+            className="flex min-h-11 items-center gap-1.5 rounded-lg px-4 text-sm font-medium tabular-nums transition-colors hover:bg-white/10"
           >
             {pageText}
+            <ChevronUpIcon size={16} className="text-muted" />
           </button>
 
-          {/* Page selector dropdown */}
           <PageSelectorDropdown
             open={dropdownOpen}
             onClose={() => setDropdownOpen(false)}
             currentPage={currentPage}
             totalPages={totalPages}
-            onPageChange={handlePageChange}
+            onPageChange={onPageChange}
           />
         </div>
       </div>

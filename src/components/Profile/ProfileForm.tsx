@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { SwitchTrack } from '@/components/ui/Switch';
 import { apiUrl } from '@/lib/basePath';
 import type { Profile } from '@/types';
 
@@ -119,7 +120,7 @@ export default function ProfileForm({
               key={emoji}
               type="button"
               onClick={() => setAvatar(avatar === emoji ? null : emoji)}
-              className={`flex h-12 w-12 items-center justify-center rounded-lg text-2xl transition-all ${
+              className={`flex aspect-square w-full items-center justify-center rounded-lg text-2xl transition-all ${
                 avatar === emoji
                   ? 'bg-accent/20 ring-2 ring-accent scale-110'
                   : 'bg-surface-elevated hover:bg-border'
@@ -132,26 +133,15 @@ export default function ProfileForm({
       </div>
 
       {isEdit && (
-        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3 min-h-11">
+        <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-border bg-surface-elevated px-4 py-3 min-h-11 has-focus-visible:outline-2 has-focus-visible:outline-accent">
           <div>
             <div className="text-sm font-medium text-foreground">Child profile</div>
             <div className="text-xs text-muted">Used for content restrictions</div>
           </div>
-          <span
-            role="switch"
-            aria-checked={isChild}
-            className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors ${
-              isChild ? 'bg-accent' : 'bg-border'
-            }`}
-          >
-            <span
-              className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
-                isChild ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
-          </span>
+          <SwitchTrack checked={isChild} />
           <input
             type="checkbox"
+            role="switch"
             className="sr-only"
             checked={isChild}
             onChange={(e) => setIsChild(e.target.checked)}
@@ -159,13 +149,13 @@ export default function ProfileForm({
         </label>
       )}
 
-      {error && <p className="text-sm text-red-500">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
 
       <div className="flex gap-3 pt-2">
         <button
           type="submit"
           disabled={submitting || deleting}
-          className="flex-1 rounded-lg bg-accent px-4 py-2.5 font-medium text-white transition-colors hover:bg-accent-hover disabled:opacity-50"
+          className="flex-1 rounded-lg bg-accent px-4 py-2.5 font-medium text-accent-foreground transition-colors hover:bg-accent-hover disabled:opacity-50"
         >
           {submitting
             ? isEdit
@@ -218,7 +208,7 @@ export default function ProfileForm({
               type="button"
               onClick={() => setConfirmingDelete(true)}
               disabled={submitting}
-              className="text-sm font-medium text-red-500 transition-colors hover:text-red-400 disabled:opacity-50"
+              className="text-sm font-medium text-danger transition-colors hover:underline disabled:opacity-50"
             >
               Delete Profile
             </button>

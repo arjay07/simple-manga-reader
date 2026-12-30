@@ -4,19 +4,22 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useAdmin } from '@/components/AdminProvider';
 import { CoverMenu } from './CoverMenu';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { apiUrl } from '@/lib/basePath';
-import { unitNoun } from '@/lib/unit-label';
-import type { SeriesKind } from '@/types';
+import { unitCount } from '@/lib/unit-label';
+import type { SeriesStatus } from '@/lib/reading-status';
+import type { SeriesListItem } from '@/types';
 
-interface SeriesCardProps {
-  id: number;
-  title: string;
-  volumeCount: number;
-  kind: SeriesKind;
-  mangadexId: string | null;
-}
-
-export function SeriesCard({ id, title, volumeCount, kind, mangadexId }: SeriesCardProps) {
+export function SeriesCard({
+  series,
+  status,
+  finishedCount,
+}: {
+  series: SeriesListItem;
+  status: SeriesStatus;
+  finishedCount: number;
+}) {
+  const { id, title, volume_count: volumeCount, kind, mangadex_id: mangadexId } = series;
   const [imgError, setImgError] = useState(false);
   const [cacheBust, setCacheBust] = useState(0);
   const { isAdmin } = useAdmin();
@@ -27,23 +30,21 @@ export function SeriesCard({ id, title, volumeCount, kind, mangadexId }: SeriesC
   }
 
   return (
-    <Link
-      href={`/library/${id}`}
-      className="group block rounded-lg overflow-hidden bg-surface transition-all duration-200 hover:scale-[1.03] hover:shadow-lg"
-    >
-      <div className="relative aspect-[2/3] w-full overflow-hidden bg-surface-elevated">
+    <Link href={`/library/${id}`} className="group block rounded-xl">
+      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-surface-elevated">
         {!imgError ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
             key={cacheBust}
             src={apiUrl(`/api/manga/${id}/cover?v=${cacheBust}`)}
-            alt={title}
-            className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+            alt=""
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none"
             onError={() => setImgError(true)}
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-accent/20 p-4">
-            <span className="text-center text-sm font-medium text-foreground">{title}</span>
+          <div className="flex h-full w-full items-center justify-center p-4">
+            <span className="text-center text-lg font-semibold text-muted">{title}</span>
           </div>
         )}
         {isAdmin && (
@@ -55,13 +56,19 @@ export function SeriesCard({ id, title, volumeCount, kind, mangadexId }: SeriesC
           />
         )}
       </div>
-      <div className="p-2">
-        <h3 className="truncate text-sm font-medium text-foreground">{title}</h3>
-        <p className="text-xs text-muted">
-          {volumeCount} {unitNoun(kind).toLowerCase()}
-          {volumeCount === 1 ? '' : 's'}
-        </p>
-      </div>
+      <h3 className="mt-2.5 line-clamp-2 text-sm font-semibold leading-snug">{title}</h3>
+      <p className="mt-0.5 text-[13px] tabular-nums text-muted">
+        {status === 'finished'
+          ? `Finished · ${unitCount(kind, volumeCount)}`
+          : finishedCount > 0
+            ? `${finishedCount} of ${unitCount(kind, volumeCount)} read`
+            : status === 'reading'
+              ? `Reading · ${unitCount(kind, volumeCount)}`
+              : unitCount(kind, volumeCount)}
+      </p>
+      {status === 'reading' && finishedCount > 0 && (
+        <ProgressBar value={finishedCount / volumeCount} className="mt-1.5" />
+      )}
     </Link>
   );
 }

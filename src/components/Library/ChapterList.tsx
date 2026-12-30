@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useVolumeProgress, type ProgressMap } from './VolumeProgress';
-import { unitLabel } from '@/lib/unit-label';
+import { CheckIcon, PlayIcon } from '@/components/ui/icons';
+import { ProgressBar } from '@/components/ui/ProgressBar';
+import { isVolumeFinished, type ProgressMap } from '@/lib/reading-status';
+import { unitName } from '@/lib/unit-label';
 import type { SeriesKind, Volume } from '@/types';
 
 /**
@@ -14,31 +16,27 @@ export function ChapterList({
   seriesId,
   kind,
   volumes,
-  progressMap: externalProgressMap,
+  progressMap,
 }: {
   seriesId: number;
   kind: SeriesKind;
   volumes: Volume[];
-  progressMap?: ProgressMap;
+  progressMap: ProgressMap;
 }) {
-  const internalProgressMap = useVolumeProgress();
-  const progressMap = externalProgressMap ?? internalProgressMap;
-
   return (
-    <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
+    <ul className="-mx-2 grid gap-x-6 md:grid-cols-2">
       {volumes.map((volume, i) => {
         const progress = progressMap[volume.id];
-        const href = `/read/${seriesId}/${volume.id}`;
         const total = volume.page_count;
-        const isComplete = progress != null && total != null && progress.current_page >= total;
-        const inProgress = progress != null && !isComplete;
-        const percent =
-          inProgress && total != null ? Math.min((progress.current_page / total) * 100, 100) : 0;
+        const finished = isVolumeFinished(volume, progressMap);
+        const reading = progress != null && !finished;
 
-        const status = isComplete
-          ? 'Completed'
-          : inProgress && total != null
-            ? `Page ${Math.min(progress.current_page, total)} of ${total}`
+        const status = finished
+          ? 'Finished'
+          : reading
+            ? total != null
+              ? `Page ${progress.current_page} of ${total}`
+              : `Page ${progress.current_page}`
             : total != null
               ? `${total} pages`
               : null;
@@ -46,90 +44,40 @@ export function ChapterList({
         return (
           <li key={volume.id}>
             <Link
-              href={href}
-              className="group flex items-center gap-3 px-3 py-3 transition-colors hover:bg-surface-elevated sm:px-4"
+              href={`/read/${seriesId}/${volume.id}`}
+              className="flex min-h-16 items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-surface"
             >
-              {/* Leading index chip */}
               <span
-                className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-sm font-semibold tabular-nums transition-colors ${
-                  isComplete
-                    ? 'bg-accent/15 text-accent'
-                    : 'bg-surface-elevated text-muted group-hover:bg-background'
+                aria-hidden="true"
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-semibold tabular-nums ${
+                  reading ? 'bg-accent text-accent-foreground' : 'bg-surface-elevated text-muted'
                 }`}
               >
-                {volume.volume_number ?? i + 1}
+                {finished ? (
+                  <CheckIcon size={16} className="text-accent" />
+                ) : reading ? (
+                  <PlayIcon size={16} />
+                ) : (
+                  (volume.volume_number ?? i + 1)
+                )}
               </span>
-
-              {/* Label + status */}
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-2">
-                  <span className="truncate text-sm font-medium text-foreground">
-                    {unitLabel(kind, volume.volume_number)}
-                  </span>
-                  {isComplete && <CheckIcon />}
+                <span
+                  className={`block truncate text-sm font-medium ${finished ? 'text-muted' : ''}`}
+                >
+                  {unitName(kind, volume)}
                 </span>
                 {status && (
-                  <span
-                    className={`mt-0.5 block text-xs ${isComplete ? 'text-accent' : 'text-muted'}`}
-                  >
-                    {status}
-                  </span>
+                  <span className="block text-[13px] tabular-nums text-muted">{status}</span>
                 )}
-                {inProgress && total != null && (
-                  <span className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-border">
-                    <span
-                      className="block h-full rounded-full bg-accent transition-all"
-                      style={{ width: `${percent}%` }}
-                    />
-                  </span>
+                {reading && total != null && (
+                  <ProgressBar value={progress.current_page / total} className="mt-1.5" />
                 )}
               </span>
-
-              {/* Trailing chevron */}
-              <ChevronIcon />
             </Link>
           </li>
         );
       })}
     </ul>
-  );
-}
-
-function CheckIcon() {
-  return (
-    <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-accent text-white">
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="10"
-        height="10"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <polyline points="20 6 9 17 4 12" />
-      </svg>
-    </span>
-  );
-}
-
-function ChevronIcon() {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="16"
-      height="16"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="flex-shrink-0 text-muted/60 transition-transform group-hover:translate-x-0.5 group-hover:text-muted"
-    >
-      <polyline points="9 18 15 12 9 6" />
-    </svg>
   );
 }

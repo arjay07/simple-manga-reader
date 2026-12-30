@@ -5,5 +5,11 @@ export async function register() {
 
     const { queueProcessor } = await import('./lib/panel-detect/queue-processor');
     queueProcessor.restoreFromDb();
+
+    // Not awaited: the server should accept requests while this runs.
+    const { backfillReadPageCounts } = await import('./lib/page-counts');
+    void backfillReadPageCounts().catch((error) =>
+      console.error('Page count backfill failed:', error),
+    );
   }
 }
