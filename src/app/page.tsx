@@ -12,7 +12,7 @@ import { apiUrl } from '@/lib/basePath';
 import type { Profile } from '@/types';
 
 const TILE =
-  'relative flex h-28 w-28 items-center justify-center rounded-3xl text-5xl transition group-hover:ring-2 group-hover:ring-accent group-active:scale-95 md:h-32 md:w-32 md:text-6xl';
+  'relative flex h-28 w-28 items-center justify-center rounded-full text-5xl transition duration-200 group-hover:scale-105 group-active:scale-95 md:h-36 md:w-40 md:text-6xl';
 
 export default function ProfileSelector() {
   const router = useRouter();
@@ -74,7 +74,7 @@ export default function ProfileSelector() {
   const showFormDirectly = !hasProfiles && !showForm;
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10">
+    <div className="profile-glow flex min-h-dvh flex-col items-center justify-center bg-background px-4 py-10">
       {showForm || showFormDirectly ? (
         <div className="flex flex-col items-center gap-6">
           {!hasProfiles && (
@@ -90,8 +90,8 @@ export default function ProfileSelector() {
           />
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-10">
-          <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
+        <div className="flex flex-col items-center gap-12">
+          <h1 className="text-4xl font-semibold tracking-tight md:text-5xl">
             {manageMode ? 'Manage profiles' : "Who's reading?"}
           </h1>
 
@@ -101,12 +101,12 @@ export default function ProfileSelector() {
                 key={profile.id}
                 onClick={() => handleProfileTap(profile)}
                 aria-label={manageMode ? `Edit ${profile.name}` : `Read as ${profile.name}`}
-                className="group flex w-32 flex-col items-center gap-3 rounded-2xl md:w-36"
+                className="group flex w-32 flex-col items-center gap-3 rounded-3xl md:w-40"
               >
-                <span className={`${TILE} bg-surface-elevated`}>
+                <span className={`${TILE} glass`}>
                   <ProfileAvatar profile={profile} />
                   {manageMode && (
-                    <span className="absolute -bottom-1.5 -right-1.5 flex h-9 w-9 items-center justify-center rounded-full border-4 border-background bg-accent text-accent-foreground">
+                    <span className="absolute bottom-0 right-0 flex h-9 w-9 items-center justify-center rounded-full border-4 border-background bg-accent text-accent-foreground">
                       <PencilIcon size={14} />
                     </span>
                   )}
@@ -120,7 +120,7 @@ export default function ProfileSelector() {
             {!manageMode && (
               <button
                 onClick={() => setShowForm(true)}
-                className="group flex w-32 flex-col items-center gap-3 rounded-2xl md:w-36"
+                className="group flex w-32 flex-col items-center gap-3 rounded-3xl md:w-40"
               >
                 <span className={`${TILE} border-2 border-dashed border-border text-muted`}>
                   <PlusIcon size={32} />

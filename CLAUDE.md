@@ -46,6 +46,7 @@ Self-hosted manga reader. Next.js 16 App Router serves both the UI and API. Volu
   - `src/hooks/` — `useLocalStorage(key, initial[, options])` (SSR-safe, raw-string default, optional serialize/parse), `useFetch<T>(url, deps)` (aborts on unmount), `useClickOutside(ref, handler, enabled)` (also handles Escape).
 
   - `src/components/ui/`: `Dialog` (native `<dialog>`; bottom sheet on phones, stops events reaching the reader), `SwitchRow`/`SwitchTrack`, `ProgressBar`, `buttonStyles` and the icon set. Use these instead of new inline modals, toggles or SVGs. Text on `bg-accent` is `text-accent-foreground`, not white.
+  - Look: near-black or near-white surfaces, with colour coming from blurred cover art. Floating controls use the `glass` / `glass-dense` utilities in `globals.css`, covers use `cover-edge`, and buttons are pills. Text over artwork needs a scrim or dimming that still works with a pure white cover.
   - `src/lib/reading-status.ts`: `getNextUp`, `summarizeSeries`, `isVolumeFinished`. The library, Continue reading and the series page all derive "what to read next" from these.
 
 ### Providers (nested in layout.tsx)

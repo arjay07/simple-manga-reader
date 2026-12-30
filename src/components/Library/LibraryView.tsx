@@ -5,7 +5,8 @@ import { useLocalStorage } from '@/hooks/useLocalStorage';
 import { STORAGE_KEYS } from '@/lib/constants';
 import { summarizeSeries, type SeriesStatus } from '@/lib/reading-status';
 import type { LibraryVolume, ProgressEntry, SeriesListItem } from '@/types';
-import { CloseIcon, SearchIcon } from '@/components/ui/icons';
+import { PageHeader } from '@/components/PageHeader';
+import { CloseIcon, SearchIcon, SortIcon } from '@/components/ui/icons';
 import { ContinueReading } from './ContinueReading';
 import { SeriesCard } from './SeriesCard';
 import { useVolumeProgress } from './VolumeProgress';
@@ -82,101 +83,108 @@ export function LibraryView({
 
   return (
     <>
-      <div className="relative mb-5 sm:max-w-md">
-        <SearchIcon
-          size={18}
-          className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-muted"
-        />
-        <input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search title or author"
-          aria-label="Search your library"
-          className="h-11 w-full rounded-xl bg-surface pl-10 pr-11 text-base text-foreground placeholder:text-muted-foreground sm:text-sm [&::-webkit-search-cancel-button]:hidden"
-        />
-        {query && (
-          <button
-            onClick={() => setQuery('')}
-            aria-label="Clear search"
-            className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted hover:text-foreground"
-          >
-            <CloseIcon size={18} />
-          </button>
-        )}
-      </div>
-
-      {isBrowsing && <ContinueReading items={items} progress={progress} />}
-
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div
-          role="group"
-          aria-label="Filter by reading status"
-          className="scrollbar-none -mx-4 flex gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:px-0"
-        >
-          {FILTERS.map(({ value, label }) => {
-            const count =
-              value === 'all'
-                ? matching.length
-                : matching.filter((item) => item.status === value).length;
-            const active = filter === value;
-            return (
-              <button
-                key={value}
-                onClick={() => setFilter(value)}
-                aria-pressed={active}
-                className={`flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-sm font-medium transition-colors ${
-                  active
-                    ? 'bg-foreground text-background'
-                    : 'bg-surface text-muted hover:bg-surface-elevated hover:text-foreground'
-                }`}
-              >
-                {label}
-                <span className={`tabular-nums ${active ? 'opacity-70' : 'text-muted-foreground'}`}>
-                  {count}
-                </span>
-              </button>
-            );
-          })}
+      <PageHeader>
+        <h1 className="text-xl font-semibold tracking-tight max-sm:sr-only">Library</h1>
+        <div className="relative min-w-0 flex-1 sm:max-w-md">
+          <SearchIcon
+            size={18}
+            className="pointer-events-none absolute left-4 top-1/2 z-10 -translate-y-1/2 text-muted"
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search your library"
+            aria-label="Search your library by title or author"
+            className="glass h-11 w-full rounded-full pl-11 pr-11 text-base text-foreground placeholder:text-muted sm:text-sm [&::-webkit-search-cancel-button]:hidden"
+          />
+          {query && (
+            <button
+              onClick={() => setQuery('')}
+              aria-label="Clear search"
+              className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-muted hover:text-foreground"
+            >
+              <CloseIcon size={18} />
+            </button>
+          )}
         </div>
-        <label className="flex items-center gap-1 text-sm text-muted">
-          Sort by
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value as Sort)}
-            className="h-9 cursor-pointer rounded-lg bg-background px-1 [field-sizing:content] font-medium text-foreground"
+      </PageHeader>
+
+      <main className="mx-auto max-w-7xl px-4 pb-20 pt-2 sm:px-6 sm:pt-4">
+        {isBrowsing && <ContinueReading items={items} progress={progress} />}
+
+        <div className="mb-5 flex items-center justify-between gap-3">
+          <div
+            role="group"
+            aria-label="Filter by reading status"
+            className="flex min-w-0 flex-1 rounded-full bg-foreground/[0.06] p-1 sm:flex-none"
           >
-            {SORTS.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
+            {FILTERS.map(({ value, label }) => {
+              const count =
+                value === 'all'
+                  ? matching.length
+                  : matching.filter((item) => item.status === value).length;
+              const active = filter === value;
+              return (
+                <button
+                  key={value}
+                  onClick={() => setFilter(value)}
+                  aria-pressed={active}
+                  aria-label={`${label}, ${count}`}
+                  className={`flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-[13px] font-medium transition-colors sm:px-4 sm:text-sm ${
+                    active
+                      ? 'bg-surface text-foreground shadow-sm dark:bg-foreground/15'
+                      : 'text-muted hover:text-foreground'
+                  }`}
+                >
+                  {label}
+                  {active && <span className="tabular-nums text-muted">{count}</span>}
+                </button>
+              );
+            })}
+          </div>
+          {/* A native select under a custom face, so phones show their own picker. */}
+          <div className="relative flex h-11 shrink-0 items-center gap-2 rounded-full bg-foreground/[0.06] px-3 text-sm font-medium text-muted transition-colors focus-within:outline-2 focus-within:outline-accent hover:text-foreground sm:px-4">
+            <SortIcon size={18} />
+            <span className="max-sm:hidden">{SORTS.find((s) => s.value === sort)?.label}</span>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as Sort)}
+              aria-label="Sort by"
+              className="absolute inset-0 w-full cursor-pointer appearance-none opacity-0"
+            >
+              {SORTS.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {shown.length > 0 ? (
+          <div className="grid grid-cols-2 gap-x-4 gap-y-7 min-[480px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {shown.map(({ series: s, status, finishedCount }) => (
+              <SeriesCard key={s.id} series={s} status={status} finishedCount={finishedCount} />
             ))}
-          </select>
-        </label>
-      </div>
-
-      {shown.length > 0 ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-6 min-[480px]:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-          {shown.map(({ series: s, status, finishedCount }) => (
-            <SeriesCard key={s.id} series={s} status={status} finishedCount={finishedCount} />
-          ))}
-        </div>
-      ) : (
-        <div className="py-16 text-center">
-          <p className="font-medium">
-            {terms.length > 0 ? `Nothing matches “${query.trim()}”` : 'Nothing here yet'}
-          </p>
-          <button
-            onClick={() => {
-              setQuery('');
-              setFilter('all');
-            }}
-            className="mt-2 min-h-11 px-3 text-sm font-medium text-accent hover:text-accent-hover"
-          >
-            Show the whole library
-          </button>
-        </div>
-      )}
+          </div>
+        ) : (
+          <div className="py-16 text-center">
+            <p className="font-medium">
+              {terms.length > 0 ? `Nothing matches “${query.trim()}”` : 'Nothing here yet'}
+            </p>
+            <button
+              onClick={() => {
+                setQuery('');
+                setFilter('all');
+              }}
+              className="mt-2 min-h-11 px-3 text-sm font-medium text-accent hover:text-accent-hover"
+            >
+              Show the whole library
+            </button>
+          </div>
+        )}
+      </main>
     </>
   );
 }

@@ -6,31 +6,31 @@
    page, both keep at least a 4.5:1 contrast ratio. */
 :root {
   color-scheme: light;
-  --background: #ffffff;
-  --foreground: #171717;
-  --surface: #f5f5f5;
-  --surface-elevated: #e8e8e8;
-  --border: #d9d9d9;
-  --accent: #bf470a;
-  --accent-hover: #a33b06;
+  --background: #f7f7f8;
+  --foreground: #111114;
+  --surface: #ffffff;
+  --surface-elevated: #ececef;
+  --border: rgb(0 0 0 / 0.09);
+  --accent: #bf430a;
+  --accent-hover: #a33806;
   --accent-foreground: #ffffff;
-  --muted: #5c5c5c;
-  --muted-foreground: #6e6e6e;
+  --muted: #5b5b64;
+  --muted-foreground: #6b6b75;
   --danger: #c81e1e;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --surface: #171717;
-  --surface-elevated: #262626;
-  --border: #2e2e2e;
-  --accent: #f07422;
-  --accent-hover: #ff8a3d;
-  --accent-foreground: #170900;
-  --muted: #a3a3a3;
-  --muted-foreground: #8f8f8f;
+  --background: #08080a;
+  --foreground: #f4f4f6;
+  --surface: #131317;
+  --surface-elevated: #1f1f25;
+  --border: rgb(255 255 255 / 0.09);
+  --accent: #ff7a2b;
+  --accent-hover: #ff9147;
+  --accent-foreground: #1a0900;
+  --muted: #a1a1ab;
+  --muted-foreground: #898994;
   --danger: #f87171;
 }
 
@@ -67,6 +67,79 @@ body {
   }
 }
 
+/* Frosted panel for anything that floats over artwork or pages. */
+@utility glass {
+  background: color-mix(in oklab, var(--surface) 72%, transparent);
+  backdrop-filter: blur(24px) saturate(1.6);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    0 8px 32px rgb(0 0 0 / 0.18);
+}
+
+/* Denser glass for menus and reader controls, which can sit over text or a white page. */
+@utility glass-dense {
+  background: color-mix(in oklab, var(--surface) 90%, transparent);
+  backdrop-filter: blur(24px);
+  box-shadow:
+    inset 0 0 0 1px var(--border),
+    0 8px 32px rgb(0 0 0 / 0.35);
+}
+
+/* A hairline drawn over an image, so pale covers keep their edge. */
+@utility cover-edge {
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px var(--border);
+    pointer-events: none;
+  }
+}
+
+/* Clear at the top of the page, frosted once scrolled. Browsers without
+   scroll-driven animations get the frosted state throughout. */
+@utility header-scrim {
+  background: color-mix(in oklab, var(--background) 78%, transparent);
+  backdrop-filter: blur(20px) saturate(1.6);
+  border-bottom: 1px solid var(--border);
+  @supports (animation-timeline: scroll()) {
+    animation: scrim linear both;
+    animation-timeline: scroll();
+    animation-range: 0 72px;
+  }
+}
+
+@keyframes scrim {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(-0.375rem) scale(0.97);
+  }
+}
+
+/* Menus grow from the corner nearest their button. */
+@utility pop-in {
+  animation: popIn 0.16s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* The one place with no artwork to colour the page. */
+@utility profile-glow {
+  background-image: radial-gradient(
+    60rem 32rem at 50% 115%,
+    color-mix(in oklab, var(--accent) 28%, transparent),
+    transparent 70%
+  );
+}
+
 /* Horizontal shelves scroll by touch, trackpad or keyboard; a scrollbar under
    the covers only adds noise. */
 @utility scrollbar-none {
@@ -89,7 +162,8 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   dialog,
-  [data-animate] {
+  [data-animate],
+  .pop-in {
     animation: none !important;
   }
 }

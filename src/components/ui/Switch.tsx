@@ -4,7 +4,7 @@ export function SwitchTrack({ checked }: { checked: boolean }) {
     <span
       aria-hidden="true"
       className={`relative inline-block h-6 w-11 shrink-0 rounded-full transition-colors ${
-        checked ? 'bg-accent' : 'bg-foreground/25'
+        checked ? 'bg-accent' : 'bg-foreground/20'
       }`}
     >
       <span

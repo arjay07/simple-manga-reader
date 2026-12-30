@@ -45,12 +45,12 @@ export function ChapterList({
           <li key={volume.id}>
             <Link
               href={`/read/${seriesId}/${volume.id}`}
-              className="flex min-h-16 items-center gap-3 rounded-xl px-2 py-2 transition-colors hover:bg-surface"
+              className="flex min-h-16 items-center gap-4 rounded-2xl px-2 py-2 transition-colors hover:bg-foreground/5"
             >
               <span
                 aria-hidden="true"
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-sm font-semibold tabular-nums ${
-                  reading ? 'bg-accent text-accent-foreground' : 'bg-surface-elevated text-muted'
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-medium tabular-nums ${
+                  reading ? 'bg-accent text-accent-foreground' : 'bg-foreground/[0.07] text-muted'
                 }`}
               >
                 {finished ? (

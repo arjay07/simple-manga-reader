@@ -37,7 +37,7 @@ export function VolumeGrid({
             key={volume.id}
             href={`/read/${seriesId}/${volume.id}`}
             title={volume.title}
-            className="group block rounded-lg"
+            className="group block rounded-xl transition active:scale-[0.97]"
           >
             <div className="relative">
               <VolumeThumbnail
@@ -47,7 +47,7 @@ export function VolumeGrid({
                 mangadexId={mangadexId}
               />
               {finished && (
-                <span className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-foreground shadow">
+                <span className="absolute bottom-2 right-2 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-foreground shadow">
                   <CheckIcon size={14} />
                 </span>
               )}

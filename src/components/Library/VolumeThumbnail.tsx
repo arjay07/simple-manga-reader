@@ -31,14 +31,14 @@ export function VolumeThumbnail({
 
   if (error && !isAdmin) {
     return (
-      <div className="flex aspect-[2/3] items-center justify-center rounded-lg bg-surface-elevated">
+      <div className="flex aspect-[2/3] items-center justify-center rounded-xl bg-surface-elevated">
         <span className="text-2xl font-bold text-muted">{volumeNumber ?? '#'}</span>
       </div>
     );
   }
 
   return (
-    <div className="group relative aspect-[2/3] overflow-hidden rounded-lg bg-surface-elevated">
+    <div className="cover-edge group relative aspect-[2/3] overflow-hidden rounded-xl bg-surface-elevated">
       {!error ? (
         /* eslint-disable-next-line @next/next/no-img-element */
         <img

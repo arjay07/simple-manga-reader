@@ -13,10 +13,12 @@ export default async function LibraryPage() {
 
   return (
     <div className="min-h-dvh bg-background">
-      <PageHeader title="Library" showBack={false} />
-      <main className="mx-auto max-w-7xl px-4 pb-16 sm:px-6">
-        {series.length === 0 ? (
-          <div className="flex flex-col items-center py-24 text-center">
+      {series.length === 0 ? (
+        <>
+          <PageHeader>
+            <h1 className="text-xl font-semibold tracking-tight">Library</h1>
+          </PageHeader>
+          <main className="mx-auto flex max-w-7xl flex-col items-center px-4 py-24 text-center">
             <BookIcon size={44} strokeWidth={1.5} className="mb-4 text-muted" />
             <h2 className="text-lg font-semibold">Your library is empty</h2>
             <p className="mt-2 max-w-sm text-sm text-muted">
@@ -28,15 +30,15 @@ export default async function LibraryPage() {
             <p className="mt-3 text-sm text-muted">
               Then open the menu at the top right and choose Rescan library.
             </p>
-          </div>
-        ) : (
-          <LibraryView
-            series={series}
-            volumes={getLibraryVolumes()}
-            initialProgress={await getActiveProgress()}
-          />
-        )}
-      </main>
+          </main>
+        </>
+      ) : (
+        <LibraryView
+          series={series}
+          volumes={getLibraryVolumes()}
+          initialProgress={await getActiveProgress()}
+        />
+      )}
       <GDriveOverlay />
     </div>
   );
