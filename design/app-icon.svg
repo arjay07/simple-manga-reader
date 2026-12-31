@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- Source for public/icon-*.png, apple-touch-icon.png and favicon.ico.
+       #panels stays inside the central 80% circle, so Android can mask it. -->
+  <defs>
+    <linearGradient id="ground" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#24242b" />
+      <stop offset="1" stop-color="#08080a" />
+    </linearGradient>
+  </defs>
+  <rect id="ground-shape" width="512" height="512" fill="url(#ground)" />
+  <g id="panels" stroke-width="14" stroke-linejoin="round">
+    <path d="M141 112H371V178L141 224Z" fill="#f4f4f6" stroke="#f4f4f6" />
+    <path d="M141 254L268 228.6L236 400H141Z" fill="#f4f4f6" stroke="#f4f4f6" />
+    <path d="M298 222.6L371 208V400H266Z" fill="#ff7a2b" stroke="#ff7a2b" />
+  </g>
+</svg>
