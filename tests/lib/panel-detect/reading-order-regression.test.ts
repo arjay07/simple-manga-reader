@@ -19,7 +19,7 @@ function orderedIds(panels: ReturnType<typeof assignReadingOrder>): string[] {
 describe('assignReadingOrder — real-page regression', () => {
   for (const fx of READING_ORDER_FIXTURES) {
     const assertCorrect = () => {
-      const panels = assignReadingOrder(fx.panels);
+      const panels = assignReadingOrder(fx.panels, undefined, { aspect: fx.aspect });
       expect(orderedIds(panels)).toEqual(fx.expectedOrder);
     };
 

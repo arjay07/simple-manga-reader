@@ -2,6 +2,7 @@ import type { Format, PageSource } from './types';
 import { PdfPageSource } from './pdf';
 import { CbzPageSource } from './cbz';
 
+export { imageAspect } from './image-aspect';
 export type { Format, PageSource } from './types';
 export { isRecognisedImageExtension, RECOGNISED_IMAGE_EXTENSIONS } from './types';
 

@@ -6,7 +6,7 @@ import { insertPanelData, getPanelDataForPage } from '../panel-data';
 import { getDetector } from './detector';
 import { classifyPageType } from './classify';
 import { assignReadingOrder } from './reading-order';
-import { openPageSource, type Format, type PageSource } from '../page-source';
+import { imageAspect, openPageSource, type Format, type PageSource } from '../page-source';
 
 export type JobStatus = 'idle' | 'running' | 'paused' | 'completed' | 'error';
 
@@ -229,7 +229,8 @@ class JobManager {
             confidence: this.confidenceThreshold,
           });
           const pageType = classifyPageType(rawPanels);
-          const panels = assignReadingOrder(rawPanels);
+          const aspect = await imageAspect(imageBuffer);
+          const panels = assignReadingOrder(rawPanels, undefined, { aspect });
           const processingTimeMs = Date.now() - start;
 
           insertPanelData(
@@ -239,6 +240,7 @@ class JobManager {
             pageType,
             processingTimeMs,
             this.confidenceThreshold,
+            aspect,
           );
 
           this.processedPages++;

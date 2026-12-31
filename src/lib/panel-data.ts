@@ -3,13 +3,14 @@ import { assignReadingOrder } from './panel-detect/reading-order';
 import type { Panel, RawPanel, PageType } from './panel-detect/types';
 
 /** Columns selected by every panel-data read query; `PanelDataRow` mirrors it. */
-const PAGE_COLUMNS = 'page_number, panels_json, page_type, processing_time_ms';
+const PAGE_COLUMNS = 'page_number, panels_json, page_type, processing_time_ms, page_aspect';
 
 export interface PanelDataRow {
   page_number: number;
   panels_json: string;
   page_type: string;
   processing_time_ms: number | null;
+  page_aspect: number | null;
 }
 
 export interface PanelDataPage {
@@ -32,6 +33,7 @@ export function insertPanelData(
   pageType: PageType,
   processingTimeMs: number,
   confidenceThreshold: number,
+  pageAspect: number | null = null,
 ): void {
   if (!Number.isInteger(volumeId) || volumeId <= 0) {
     throw new Error(`insertPanelData: volume_id must be a positive integer, got ${volumeId}`);
@@ -47,9 +49,17 @@ export function insertPanelData(
   // NULL so previously stored values fade out via the REPLACE.
   db.prepare(
     `INSERT OR REPLACE INTO panel_data
-     (volume_id, page_number, panels_json, reading_tree_json, page_type, processing_time_ms, confidence_threshold)
-     VALUES (?, ?, ?, NULL, ?, ?, ?)`,
-  ).run(volumeId, pageNumber, JSON.stringify(panels), pageType, processingTimeMs, confidenceThreshold);
+     (volume_id, page_number, panels_json, reading_tree_json, page_type, processing_time_ms, confidence_threshold, page_aspect)
+     VALUES (?, ?, ?, NULL, ?, ?, ?, ?)`,
+  ).run(
+    volumeId,
+    pageNumber,
+    JSON.stringify(panels),
+    pageType,
+    processingTimeMs,
+    confidenceThreshold,
+    pageAspect,
+  );
 }
 
 /**
@@ -65,7 +75,7 @@ function rowToPage(row: PanelDataRow): PanelDataPage {
   const rawPanels = JSON.parse(row.panels_json) as RawPanel[];
   return {
     pageNumber: row.page_number,
-    panels: assignReadingOrder(rawPanels),
+    panels: assignReadingOrder(rawPanels, undefined, { aspect: row.page_aspect }),
     pageType: row.page_type as PageType,
     processingTimeMs: row.processing_time_ms,
   };
@@ -74,9 +84,7 @@ function rowToPage(row: PanelDataRow): PanelDataPage {
 export function getPanelDataForVolume(volumeId: number): PanelDataPage[] {
   const db = getDb();
   const rows = db
-    .prepare(
-      `SELECT ${PAGE_COLUMNS} FROM panel_data WHERE volume_id = ? ORDER BY page_number`,
-    )
+    .prepare(`SELECT ${PAGE_COLUMNS} FROM panel_data WHERE volume_id = ? ORDER BY page_number`)
     .all(volumeId) as PanelDataRow[];
 
   return rows.map(rowToPage);
@@ -85,9 +93,7 @@ export function getPanelDataForVolume(volumeId: number): PanelDataPage[] {
 export function getPanelDataForPage(volumeId: number, pageNumber: number): PanelDataPage | null {
   const db = getDb();
   const row = db
-    .prepare(
-      `SELECT ${PAGE_COLUMNS} FROM panel_data WHERE volume_id = ? AND page_number = ?`,
-    )
+    .prepare(`SELECT ${PAGE_COLUMNS} FROM panel_data WHERE volume_id = ? AND page_number = ?`)
     .get(volumeId, pageNumber) as PanelDataRow | undefined;
 
   if (!row) return null;

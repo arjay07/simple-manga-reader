@@ -4,7 +4,7 @@
 TBD - created by archiving change panel-data-generation. Update Purpose after archive.
 ## Requirements
 ### Requirement: Panel data SQLite table
-The system SHALL store panel detection results in a `panel_data` table with columns: `id` (primary key), `volume_id` (FK to volumes), `page_number` (integer), `panels_json` (text, JSON array of Panel objects — the detected panel set; its geometry `x` / `y` / `width` / `height` / `confidence` is authoritative, while the embedded `readingOrder` is a non-authoritative snapshot recomputed on read), `reading_tree_json` (text, nullable — a non-authoritative snapshot recomputed on read), `page_type` (text), `processing_time_ms` (integer), `confidence_threshold` (real), and `created_at` (datetime). A UNIQUE constraint SHALL exist on `(volume_id, page_number)`.
+The system SHALL store panel detection results in a `panel_data` table with columns: `id` (primary key), `volume_id` (FK to volumes), `page_number` (integer), `panels_json` (text, JSON array of Panel objects — the detected panel set; its geometry `x` / `y` / `width` / `height` / `confidence` is authoritative, while the embedded `readingOrder` is a non-authoritative snapshot recomputed on read), `reading_tree_json` (text, nullable — a non-authoritative snapshot recomputed on read), `page_type` (text), `processing_time_ms` (integer), `confidence_threshold` (real), `page_aspect` (real, nullable — page width / height, written by detection and backfilled after boot for older rows), and `created_at` (datetime). A UNIQUE constraint SHALL exist on `(volume_id, page_number)`.
 
 No raw-panel column is added: the geometry stored in `panels_json` already is the ordering stage's input.
 

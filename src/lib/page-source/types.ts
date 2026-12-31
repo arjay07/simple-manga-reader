@@ -3,6 +3,8 @@ export type Format = 'pdf' | 'cbz';
 export interface PageSource {
   readonly format: Format;
   countPages(): Promise<number>;
+  /** Width / height of each page in order; null for a page that can't be read. */
+  pageAspects(): Promise<(number | null)[]>;
   extractPage(pageNumber: number, opts?: { dpi?: number }): Promise<Buffer>;
   close(): Promise<void> | void;
 }

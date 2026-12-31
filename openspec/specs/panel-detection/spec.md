@@ -110,8 +110,19 @@ The system SHALL compute reading order for detected panels using a recursive spa
 
 #### Scenario: Staggered / offset rows
 
-- **WHEN** panels almost form rows but a panel is offset so that it straddles where the row-separating gutter would fall, and the straddle is at most `maxStraddleRatio` of that panel's height
+- **WHEN** panels almost form rows but a panel is offset so that it straddles where the row-separating gutter would fall, and the straddle is at most `maxStraddleRatio` of that panel's height, and either no clean vertical gutter exists or the part past the row line mostly overlaps a panel in the next row
 - **THEN** the algorithm SHALL still take the horizontal cut, assign the straddling panel to the side holding the majority of its area, and SHALL NOT fall back to an undirected positional sort
+
+#### Scenario: Uneven columns beside a clean gutter
+
+- **WHEN** the best horizontal cut slices a panel that really reaches into the next row while a clean vertical gutter separates the panels into columns
+- **THEN** the algorithm SHALL take the vertical gutter and read the right column before the left
+
+#### Scenario: Two-page spread
+
+- **WHEN** the page is wider than tall (`page_aspect` at or above `spreadMinAspect`) and a clean vertical gutter lies near its middle
+- **THEN** the algorithm SHALL order all panels of the right page before any panel of the left page
+- **AND** a page of unknown shape SHALL be ordered as a single page
 
 #### Scenario: Diagonal staircase
 
