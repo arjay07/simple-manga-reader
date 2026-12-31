@@ -22,7 +22,7 @@ import {
 } from './ui/icons';
 
 const ITEM =
-  'flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm text-foreground transition-colors hover:bg-surface-elevated disabled:opacity-50';
+  'flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm text-foreground transition-colors hover:bg-foreground/10 disabled:opacity-50';
 
 export function HeaderMenu() {
   const [open, setOpen] = useState(false);
@@ -96,17 +96,17 @@ export function HeaderMenu() {
     <div className="relative" ref={menuRef}>
       <button
         onClick={() => setOpen((prev) => !prev)}
-        className="flex h-11 w-11 items-center justify-center rounded-full"
+        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
         aria-label={profile ? `Menu for ${profile.name}` : 'Menu'}
         aria-expanded={open}
       >
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-elevated text-base transition-colors hover:bg-border">
+        <span className="flex glass h-10 w-10 items-center justify-center rounded-full text-lg transition active:scale-95">
           <ProfileAvatar profile={profile} />
         </span>
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-1 w-64 overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-xl">
+        <div className="glass-dense pop-in absolute right-0 top-full z-50 mt-2 w-64 origin-top-right overflow-hidden rounded-2xl py-1.5">
           {profile && (
             <p className="truncate px-4 pb-1 pt-2 text-sm font-semibold">{profile.name}</p>
           )}

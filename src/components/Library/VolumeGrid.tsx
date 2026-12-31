@@ -37,27 +37,23 @@ export function VolumeGrid({
             key={volume.id}
             href={`/read/${seriesId}/${volume.id}`}
             title={volume.title}
-            className="group block rounded-lg"
+            className="group block rounded-xl transition active:scale-[0.97]"
           >
-            <div className="relative">
-              <VolumeThumbnail
-                seriesId={seriesId}
-                volumeId={volume.id}
-                volumeNumber={volume.volume_number}
-                mangadexId={mangadexId}
-              />
-              {finished && (
-                <span className="absolute bottom-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-accent-foreground shadow">
-                  <CheckIcon size={14} />
-                </span>
-              )}
-            </div>
+            <VolumeThumbnail
+              seriesId={seriesId}
+              volumeId={volume.id}
+              volumeNumber={volume.volume_number}
+              mangadexId={mangadexId}
+            />
             <h3 className="mt-2 truncate text-sm font-medium">{unitName(kind, volume)}</h3>
             {isDuplicate(volume.volume_number) && (
               <p className="truncate text-xs text-muted">{volume.title}</p>
             )}
             {finished ? (
-              <p className="text-xs text-muted">Finished</p>
+              <p className="flex items-center gap-1 text-xs text-muted">
+                <CheckIcon size={14} className="text-accent" />
+                Finished
+              </p>
             ) : progress ? (
               <>
                 <p className="text-xs tabular-nums text-muted">

@@ -3338,7 +3338,7 @@ export default function MangaReader({
             e.stopPropagation();
             router.push(`/library/${seriesId}`);
           }}
-          className="absolute top-1.5 left-2 z-30 w-11 h-11 flex items-center justify-center rounded-full bg-black/30 text-white/60 hover:bg-black/60 hover:text-white backdrop-blur-sm transition-all duration-200 cursor-pointer"
+          className="absolute top-2.5 left-3 z-30 w-11 h-11 flex items-center justify-center rounded-full bg-black/30 text-white/60 hover:bg-black/60 hover:text-white backdrop-blur-sm transition-all duration-200 cursor-pointer"
           aria-label="Back to series"
         >
           <svg
@@ -3364,8 +3364,8 @@ export default function MangaReader({
       {smartPanelZoom && hasPanelData && !isVertical && settings.tapToAdvancePanel && (
         <button
           onClick={() => setBarsVisible((v) => !v)}
-          className={`absolute left-1/2 -translate-x-1/2 z-40 px-4 py-1 flex items-center justify-center rounded-b-lg bg-background/90 backdrop-blur-sm text-white/60 hover:text-white transition-all duration-300 ease-in-out cursor-pointer ${
-            barsVisible ? 'top-14' : 'top-0'
+          className={`absolute left-1/2 -translate-x-1/2 z-40 glass-dense flex h-8 w-14 items-center justify-center text-white/70 hover:text-white transition-all duration-300 ease-in-out cursor-pointer ${
+            barsVisible ? 'top-16 rounded-full' : 'top-0 rounded-b-2xl'
           }`}
           aria-label={barsVisible ? 'Hide menu' : 'Show menu'}
         >

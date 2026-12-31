@@ -19,7 +19,7 @@ import { unitCount, unitNoun } from '@/lib/unit-label';
 import type { ProgressEntry, Series, Volume } from '@/types';
 
 const MENU_ITEM =
-  'flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm transition-colors hover:bg-surface-elevated disabled:opacity-50';
+  'flex min-h-11 w-full items-center gap-3 px-4 text-left text-sm transition-colors hover:bg-foreground/10 disabled:opacity-50';
 
 interface MetadataCandidate {
   mangadexId: string;
@@ -215,31 +215,31 @@ export function SeriesClientContent({
 
   return (
     <>
-      <section className="relative isolate pb-2 pt-3 sm:pt-6">
+      <section className="relative isolate pb-2 pt-2 sm:pt-8">
         {/* The cover, blown up and blurred, tints the top of the page. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 -top-14 -z-10 h-80 w-screen -translate-x-1/2 overflow-hidden opacity-25 [mask-image:linear-gradient(black,transparent)]"
+          className="pointer-events-none absolute left-1/2 -top-16 -z-10 h-[30rem] w-screen -translate-x-1/2 overflow-hidden opacity-30 [mask-image:linear-gradient(black_20%,transparent)] dark:opacity-90"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={apiUrl(`/api/manga/${series.id}/cover`)}
             alt=""
-            className="h-full w-full scale-125 object-cover blur-3xl"
+            className="h-full w-full scale-150 object-cover blur-3xl saturate-150 dark:brightness-50"
             onError={(e) => (e.currentTarget.style.display = 'none')}
           />
         </div>
 
-        <div className="grid grid-cols-[7rem_1fr] items-end gap-x-4 sm:grid-cols-[13rem_1fr] sm:items-start sm:gap-x-8">
+        <div className="grid grid-cols-[8rem_1fr] items-end gap-x-5 sm:grid-cols-[13rem_1fr] sm:items-start sm:gap-x-8">
           <div className="sm:row-span-2">
             <CoverImage series={series} />
           </div>
           <div className="min-w-0 self-end sm:self-start">
-            <h1 className="text-balance break-words text-2xl font-bold leading-tight tracking-tight sm:text-4xl">
+            <h1 className="text-balance break-words text-3xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
               {series.title}
             </h1>
-            {series.author && <p className="mt-1.5 text-sm text-muted">{series.author}</p>}
-            <p className="mt-1.5 text-sm tabular-nums text-muted">
+            {series.author && <p className="mt-2 text-sm text-foreground/75">{series.author}</p>}
+            <p className="mt-1 text-sm tabular-nums text-foreground/75">
               {summary.finishedCount > 0
                 ? `${summary.finishedCount} of ${unitCount(series.kind, volumes.length)} read`
                 : unitCount(series.kind, volumes.length)}
@@ -260,12 +260,12 @@ export function SeriesClientContent({
                     onClick={() => setMenuOpen((v) => !v)}
                     aria-label="Manage series"
                     aria-expanded={menuOpen}
-                    className="flex h-12 w-12 items-center justify-center rounded-xl bg-surface-elevated transition-colors hover:bg-border"
+                    className="flex h-12 w-12 items-center justify-center rounded-full bg-foreground/10 transition hover:bg-foreground/15 active:scale-95"
                   >
                     <MoreIcon />
                   </button>
                   {menuOpen && (
-                    <div className="absolute right-0 top-full z-10 mt-1 w-56 overflow-hidden rounded-xl border border-border bg-surface py-1 shadow-xl sm:left-0 sm:right-auto">
+                    <div className="glass-dense pop-in absolute right-0 top-full z-10 mt-2 w-56 origin-top-right overflow-hidden rounded-2xl py-1.5 sm:left-0 sm:right-auto sm:origin-top-left">
                       <button
                         onClick={() => {
                           setMenuOpen(false);
@@ -414,8 +414,8 @@ export function SeriesClientContent({
         </div>
       </Dialog>
 
-      <section className="mt-6">
-        <h2 className="mb-3 text-lg font-semibold">{unitNoun(series.kind)}s</h2>
+      <section className="mt-8">
+        <h2 className="mb-4 text-xl font-semibold tracking-tight">{unitNoun(series.kind)}s</h2>
         {volumes.length === 0 ? (
           <p className="text-sm text-muted">
             No {noun}s found. Add files to this series&apos; folder, then rescan the library.

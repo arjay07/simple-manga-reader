@@ -74,7 +74,7 @@ export default function PageSelectorDropdown({
   return (
     <div
       ref={dropdownRef}
-      className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-40 max-h-64 overflow-y-auto overscroll-contain touch-pan-y rounded-xl border border-border bg-surface shadow-xl"
+      className="absolute bottom-full mb-2 left-1/2 -translate-x-1/2 w-40 max-h-64 overflow-y-auto overscroll-contain touch-pan-y rounded-2xl border border-border bg-surface shadow-2xl"
       onClick={(e) => e.stopPropagation()}
     >
       <div ref={listRef} className="py-1">

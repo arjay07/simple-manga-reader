@@ -30,8 +30,11 @@ export function SeriesCard({
   }
 
   return (
-    <Link href={`/library/${id}`} className="group block rounded-xl">
-      <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl bg-surface-elevated">
+    <Link
+      href={`/library/${id}`}
+      className="group block rounded-2xl transition active:scale-[0.98]"
+    >
+      <div className="cover-edge relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-surface-elevated shadow-lg shadow-black/10">
         {!imgError ? (
           /* eslint-disable-next-line @next/next/no-img-element */
           <img
@@ -56,8 +59,8 @@ export function SeriesCard({
           />
         )}
       </div>
-      <h3 className="mt-2.5 line-clamp-2 text-sm font-semibold leading-snug">{title}</h3>
-      <p className="mt-0.5 text-[13px] tabular-nums text-muted">
+      <h3 className="mt-3 line-clamp-2 text-sm font-medium leading-snug">{title}</h3>
+      <p className="mt-1 text-[13px] tabular-nums text-muted">
         {status === 'finished'
           ? `Finished · ${unitCount(kind, volumeCount)}`
           : finishedCount > 0
@@ -67,7 +70,7 @@ export function SeriesCard({
               : unitCount(kind, volumeCount)}
       </p>
       {status === 'reading' && finishedCount > 0 && (
-        <ProgressBar value={finishedCount / volumeCount} className="mt-1.5" />
+        <ProgressBar value={finishedCount / volumeCount} className="mt-2" />
       )}
     </Link>
   );

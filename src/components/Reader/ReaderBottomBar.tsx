@@ -61,8 +61,8 @@ export default function ReaderBottomBar({
       {/* Full bottom bar */}
       <div
         inert={!visible}
-        className={`absolute bottom-0 left-0 right-0 z-30 bg-background/90 text-foreground backdrop-blur-sm transition-transform duration-300 ease-in-out ${
-          visible ? 'translate-y-0' : 'translate-y-full'
+        className={`glass-dense absolute inset-x-3 bottom-3 z-30 mx-auto max-w-2xl rounded-3xl text-foreground transition duration-300 ease-out ${
+          visible ? 'translate-y-0 opacity-100' : 'translate-y-[calc(100%+1rem)] opacity-0'
         }`}
         onClick={(e) => e.stopPropagation()}
       >

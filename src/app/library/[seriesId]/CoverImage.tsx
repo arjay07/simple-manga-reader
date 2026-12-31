@@ -25,7 +25,7 @@ export function CoverImage({ series }: CoverImageProps) {
   }
 
   return (
-    <div className="relative aspect-[2/3] w-full overflow-hidden rounded-xl">
+    <div className="cover-edge relative aspect-[2/3] w-full overflow-hidden rounded-2xl shadow-2xl shadow-black/40">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={apiUrl(`/api/manga/${series.id}/cover`)}

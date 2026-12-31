@@ -53,7 +53,7 @@ export default function EndOfVolumeOverlay({
 
   return (
     <div
-      className="absolute inset-0 z-40 flex items-end justify-center pb-24"
+      className="absolute inset-0 z-40 flex items-end justify-center pb-32"
       onClick={(e) => {
         e.stopPropagation();
         onDismiss();
@@ -63,14 +63,14 @@ export default function EndOfVolumeOverlay({
         role="dialog"
         aria-label={isEnd ? `End of ${nounLower}` : `Start of ${nounLower}`}
         data-animate
-        className="mx-4 w-full max-w-sm rounded-2xl bg-surface p-5 text-center text-foreground shadow-2xl"
+        className="mx-4 w-full max-w-sm glass-dense rounded-3xl p-6 text-center text-foreground"
         style={{ animation: 'slideUp 0.3s ease-out' }}
         onClick={(e) => e.stopPropagation()}
       >
         {isEnd && !targetId && (
           <>
             <CheckIcon size={28} className="mx-auto mb-2 text-accent" />
-            <h3 className="mb-1 text-lg font-semibold">Series complete</h3>
+            <h3 className="mb-1 text-xl font-semibold tracking-tight">Series complete</h3>
             <p className="mb-5 text-sm text-muted">You&apos;ve finished the last {nounLower}.</p>
           </>
         )}
@@ -78,14 +78,14 @@ export default function EndOfVolumeOverlay({
         {isEnd && targetId && (
           <>
             <p className="mb-1 text-sm text-muted">Up next</p>
-            <h3 className="mb-5 text-lg font-semibold">{targetTitle}</h3>
+            <h3 className="mb-5 text-xl font-semibold tracking-tight">{targetTitle}</h3>
           </>
         )}
 
         {!isEnd && targetId && (
           <>
             <p className="mb-1 text-sm text-muted">Previous {nounLower}</p>
-            <h3 className="mb-5 text-lg font-semibold">{targetTitle}</h3>
+            <h3 className="mb-5 text-xl font-semibold tracking-tight">{targetTitle}</h3>
           </>
         )}
 

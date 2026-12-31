@@ -65,6 +65,7 @@ export const PanelsIcon = icon(
     <path d="M3 9h18M9 21V9" />
   </>,
 );
+export const SortIcon = icon(<path d="M4 6h16M7 12h10M10 18h4" />);
 export const ListIcon = icon(<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />);
 export const RefreshIcon = icon(
   <>
