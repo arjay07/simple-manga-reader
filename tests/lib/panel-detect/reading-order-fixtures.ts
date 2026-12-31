@@ -137,10 +137,12 @@ export const READING_ORDER_FIXTURES: ReadingOrderFixture[] = [
     expectedOrder: ['p8', 'p7', 'p5', 'p1', 'p3', 'p6', 'p2', 'p4'],
   },
   {
-    name: 'verified: 022.png (current algorithm confirmed correct)',
+    name: '022.png — slanted top row beside a tall right panel',
     description:
-      'Real ML-detected panels; current assignReadingOrder output confirmed correct by the user (2026-06-09).',
-    verified: true,
+      'Both rows start with the right-hand panel. This OVERRIDES an order the user confirmed on ' +
+      '2026-06-09 (p6, p5, p2, p1, p3, p4, p7). The new order was judged from the artwork by ' +
+      'Claude on 2026-12-31 and still needs the user to confirm it.',
+    verified: false,
     panels: [
       box(0.55812, 0.388317, 0.440652, 0.508345), // p1
       box(0.057078, 0.387653, 0.493175, 0.123672), // p2
@@ -150,7 +152,7 @@ export const READING_ORDER_FIXTURES: ReadingOrderFixture[] = [
       box(0.058703, 0, 0.655843, 0.364318), // p6
       box(0.057163, 0.772318, 0.880516, 0.227509), // p7
     ],
-    expectedOrder: ['p6', 'p5', 'p2', 'p1', 'p3', 'p4', 'p7'],
+    expectedOrder: ['p5', 'p6', 'p1', 'p2', 'p3', 'p4', 'p7'],
   },
   {
     name: 'verified: 025.png (current algorithm confirmed correct)',
@@ -305,9 +307,8 @@ export const READING_ORDER_FIXTURES: ReadingOrderFixture[] = [
   },
   {
     name: 'Demon Slayer volume id 100 p108',
-    description: 'Four-panel strips read column by column; the boxes alone look like a plain grid.',
+    description: 'Two four-panel strips under a wide title: right strip first, then the left one.',
     verified: false,
-    knownFailing: true,
     panels: [
       box(0.02, 0.02, 0.96, 0.088), // p1
       box(0.5251, 0.109, 0.3869, 0.2074), // p2
@@ -532,7 +533,6 @@ export const READING_ORDER_FIXTURES: ReadingOrderFixture[] = [
     name: 'Bleach (Color) volume id 331 p46',
     description: 'Uneven rows that a slanted gap makes look like two columns.',
     verified: false,
-    knownFailing: true,
     panels: [
       box(0.6737, 0.0944, 0.2697, 0.2898), // p1
       box(0.0637, 0.0935, 0.5999, 0.2906), // p2
@@ -543,5 +543,156 @@ export const READING_ORDER_FIXTURES: ReadingOrderFixture[] = [
       box(0.0654, 0.7968, 0.434, 0.2032), // p7
     ],
     expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'],
+  },
+  {
+    name: 'Witch Hat Atelier volume id 416 p70',
+    description: 'An inset over the right side of the top panel reads before it.',
+    verified: false,
+    panels: [
+      box(0.0831, 0.0044, 0.7915, 0.4471), // p1
+      box(0.6945, 0.066, 0.2264, 0.3644), // p2
+      box(0.0993, 0.4483, 0.823, 0.115), // p3
+      box(0.5913, 0.5814, 0.3305, 0.3509), // p4
+      box(0.4181, 0.5811, 0.161, 0.3517), // p5
+      box(0.0976, 0.58, 0.3068, 0.4194), // p6
+    ],
+    expectedOrder: ['p2', 'p1', 'p3', 'p4', 'p5', 'p6'],
+  },
+  {
+    name: 'Naruto volume id 278 p40',
+    description: 'A row of four panels laid over a full-page backdrop, which reads last.',
+    verified: false,
+    panels: [
+      box(0.6139, 0.0815, 0.3233, 0.2688), // p1
+      box(0.4418, 0.0832, 0.1563, 0.2685), // p2
+      box(0, 0.0935, 0.9969, 0.9065), // p3
+      box(0.2781, 0.0843, 0.1484, 0.2659), // p4
+      box(0, 0.0856, 0.265, 0.265), // p5
+    ],
+    expectedOrder: ['p1', 'p2', 'p4', 'p5', 'p3'],
+  },
+  {
+    name: 'Witch Hat Atelier volume id 416 p121',
+    description: 'Two insets low on a large picture read after it, right one first.',
+    verified: false,
+    panels: [
+      box(0.0983, 0.0653, 0.8229, 0.2263), // p1
+      box(0.0845, 0.2907, 0.9146, 0.6835), // p2
+      box(0.7628, 0.7306, 0.1585, 0.2072), // p3
+      box(0.0995, 0.5005, 0.3207, 0.4992), // p4
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4'],
+  },
+  {
+    name: 'Dragon Ball Super (Colored) volume id 233 p112',
+    description: 'A tall right panel overlaps the panel beside it, so no straight cut parts them.',
+    verified: false,
+    panels: [
+      box(0.0646, 0.0, 0.8789, 0.2493), // p1
+      box(0.3158, 0.2729, 0.3855, 0.2767), // p2
+      box(0.44, 0.2696, 0.5016, 0.6563), // p3
+      box(0, 0.2738, 0.3048, 0.2766), // p4
+      box(0.0013, 0.5727, 0.571, 0.142), // p5
+      box(0.0003, 0.738, 0.5107, 0.262), // p6
+    ],
+    expectedOrder: ['p1', 'p3', 'p2', 'p4', 'p5', 'p6'],
+  },
+  {
+    name: 'Dragon Ball Super (Colored) volume id 227 p16',
+    description: 'Rows that a slanted gap makes look like columns.',
+    verified: false,
+    panels: [
+      box(0.3077, 0, 0.6429, 0.6725), // p1
+      box(0.0004, 0.0018, 0.5786, 0.7304), // p2
+      box(0.475, 0.5724, 0.4763, 0.2467), // p3
+      box(0.0017, 0.6656, 0.4668, 0.2606), // p4
+      box(0.4759, 0.8422, 0.4747, 0.1577), // p5
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p5', 'p4'],
+  },
+  {
+    name: 'Dragon Ball Super (Colored) volume id 219 p203',
+    description: 'A steep slanted gap: the row above it is finished first.',
+    verified: false,
+    panels: [
+      box(0.4232, 0, 0.576, 0.3691), // p1
+      box(0.058, 0, 0.3572, 0.3684), // p2
+      box(0.6479, 0.3933, 0.3503, 0.3086), // p3
+      box(0.0593, 0.3928, 0.5796, 0.1087), // p4
+      box(0.0584, 0.5247, 0.582, 0.3002), // p5
+      box(0.3569, 0.6574, 0.6407, 0.3426), // p6
+      box(0.0583, 0.7895, 0.357, 0.2103), // p7
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'],
+  },
+  {
+    name: 'Naruto volume id 300 p128',
+    description: 'Slanted rows of two, with neighbours starting at different heights.',
+    verified: false,
+    panels: [
+      box(0.0764, 0, 0.922, 0.4186), // p1
+      box(0.5496, 0.4298, 0.4494, 0.2272), // p2
+      box(0.0778, 0.4104, 0.5396, 0.325), // p3
+      box(0.5063, 0.6327, 0.4924, 0.2995), // p4
+      box(0.0778, 0.7081, 0.4114, 0.2237), // p5
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5'],
+  },
+  {
+    name: 'Dragon Ball Super volume id 201 p6',
+    description: 'A right-hand pair with a wide panel below, all beside a tall left panel.',
+    verified: false,
+    panels: [
+      box(0.7107, 0.2884, 0.098, 0.2668), // p1
+      box(0.1672, 0.0147, 0.6393, 0.3512), // p2
+      box(0.3265, 0.3046, 0.3776, 0.2505), // p3
+      box(0.3286, 0.5727, 0.4806, 0.1479), // p4
+      box(0.1683, 0.3607, 0.1542, 0.3125), // p5
+    ],
+    expectedOrder: ['p2', 'p1', 'p3', 'p4', 'p5'],
+  },
+  {
+    name: 'Naruto volume id 296 p160',
+    description: 'Three rows of panels with a slanted gap between the last two.',
+    verified: false,
+    panels: [
+      box(0.6661, 0.0001, 0.3321, 0.3055), // p1
+      box(0.5, 0, 0.1481, 0.3057), // p2
+      box(0.0786, 0.0, 0.406, 0.3059), // p3
+      box(0.6009, 0.335, 0.398, 0.3183), // p4
+      box(0.3312, 0.337, 0.2512, 0.2889), // p5
+      box(0.0793, 0.337, 0.2328, 0.2643), // p6
+      box(0.6481, 0.6607, 0.3496, 0.272), // p7
+      box(0.0809, 0.6125, 0.5503, 0.3204), // p8
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8'],
+  },
+  {
+    name: 'Naruto volume id 257 p87',
+    description: 'An inset in the top left corner of a large picture is read before it.',
+    verified: false,
+    knownFailing: true,
+    panels: [
+      box(0.102, 0.0046, 0.8946, 0.7633), // p1
+      box(0.0899, 0.0002, 0.4104, 0.3205), // p2
+      box(0.0916, 0.3518, 0.4081, 0.4155), // p3
+      box(0.5429, 0.797, 0.4549, 0.1239), // p4
+      box(0.0906, 0.7969, 0.4354, 0.1247), // p5
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5'],
+  },
+  {
+    name: 'Dragon Ball Super volume id 201 p107',
+    description: 'The left panel of three is read after the slanted panel below it.',
+    verified: false,
+    knownFailing: true,
+    panels: [
+      box(0.191, 0.0139, 0.6426, 0.2975), // p1
+      box(0.4758, 0.3288, 0.3581, 0.2197), // p2
+      box(0.2745, 0.3285, 0.1934, 0.2638), // p3
+      box(0.1916, 0.3293, 0.0768, 0.2794), // p4
+      box(0.1881, 0.5092, 0.5811, 0.2115), // p5
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5'],
   },
 ];

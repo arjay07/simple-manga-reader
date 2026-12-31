@@ -110,12 +110,12 @@ The system SHALL compute reading order for detected panels using a recursive spa
 
 #### Scenario: Staggered / offset rows
 
-- **WHEN** panels almost form rows but a panel is offset so that it straddles where the row-separating gutter would fall, and the straddle is at most `maxStraddleRatio` of that panel's height, and either no clean vertical gutter exists or the part past the row line mostly overlaps a panel in the next row
+- **WHEN** panels almost form rows but a panel is offset so that it straddles where the row-separating gutter would fall, and the straddle is at most `maxStraddleRatio` of that panel's height, and either no clean vertical gutter exists or one straight, possibly slanted, line fits between the two rows
 - **THEN** the algorithm SHALL still take the horizontal cut, assign the straddling panel to the side holding the majority of its area, and SHALL NOT fall back to an undirected positional sort
 
 #### Scenario: Uneven columns beside a clean gutter
 
-- **WHEN** the best horizontal cut slices a panel that really reaches into the next row while a clean vertical gutter separates the panels into columns
+- **WHEN** the best horizontal cut slices a panel, a clean vertical gutter separates the panels into columns, and no straight or slanted row line fits between them
 - **THEN** the algorithm SHALL take the vertical gutter and read the right column before the left
 
 #### Scenario: Two-page spread
@@ -138,6 +138,16 @@ The system SHALL compute reading order for detected panels using a recursive spa
 
 - **WHEN** the top tier is two (or more) panels that overlap in their vertical extent but are clearly separated left-to-right (a slanted/diagonally-cut row)
 - **THEN** the algorithm SHALL treat them as a single row read right-to-left, and SHALL NOT split the row by isolating one panel above the others with a horizontal cut
+
+#### Scenario: Overlapping boxes
+
+- **WHEN** panel boxes overlap because of a slanted divider, an inset or a backdrop
+- **THEN** the algorithm SHALL part each overlapping pair along its cheapest side before looking for cuts, and SHALL return the detected geometry unchanged
+
+#### Scenario: Side-by-side four-panel strips
+
+- **WHEN** a region is exactly two columns of four equally tall panels stacked with hardly any gap
+- **THEN** the right strip SHALL be read top to bottom before the left strip
 
 #### Scenario: Tall right-hand column reads before the strip to its left
 
