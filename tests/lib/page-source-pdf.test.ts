@@ -2,8 +2,21 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { expect, it } from 'vitest';
-import { PdfPageSource } from '@/lib/page-source/pdf';
+import { expect, it, vi } from 'vitest';
+import { PdfPageSource, parsePdfinfoAspects } from '@/lib/page-source/pdf';
+
+// Without poppler the bundled mupdf measures the pages.
+vi.mock('@/lib/pdf-utils', () => ({ isPdftoppmAvailable: () => false }));
+
+it('reads page shapes from pdfinfo, including rotated pages', () => {
+  const output = `Pages:           2
+Page    1 size:  200 x 400 pts
+Page    1 rot:   90
+Page    2 size:  595.5 x 397 pts (A5)
+Page    2 rot:   0
+`;
+  expect(parsePdfinfoAspects(output)).toEqual([2, 1.5]);
+});
 
 it('measures the shape of every PDF page', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pdf-aspects-'));

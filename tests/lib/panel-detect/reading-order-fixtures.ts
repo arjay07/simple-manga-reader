@@ -528,4 +528,20 @@ export const READING_ORDER_FIXTURES: ReadingOrderFixture[] = [
     ],
     expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5'],
   },
+  {
+    name: 'Bleach (Color) volume id 331 p46',
+    description: 'Uneven rows that a slanted gap makes look like two columns.',
+    verified: false,
+    knownFailing: true,
+    panels: [
+      box(0.6737, 0.0944, 0.2697, 0.2898), // p1
+      box(0.0637, 0.0935, 0.5999, 0.2906), // p2
+      box(0.5238, 0.4119, 0.4209, 0.1766), // p3
+      box(0.5245, 0.6151, 0.4187, 0.2008), // p4
+      box(0.0014, 0.4121, 0.5141, 0.3825), // p5
+      box(0.5089, 0.8176, 0.4351, 0.1823), // p6
+      box(0.0654, 0.7968, 0.434, 0.2032), // p7
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'],
+  },
 ];

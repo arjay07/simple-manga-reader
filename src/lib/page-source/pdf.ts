@@ -1,5 +1,6 @@
-import { execFileSync } from 'child_process';
+import { execFile, execFileSync } from 'child_process';
 import fs from 'fs';
+import { promisify } from 'util';
 import { isPdftoppmAvailable } from '../pdf-utils';
 import type { PageSource } from './types';
 
@@ -22,6 +23,17 @@ export class PdfPageSource implements PageSource {
   }
 
   async pageAspects(): Promise<(number | null)[]> {
+    // pdfinfo ships with pdftoppm. It reads page sizes without loading the
+    // whole file, which matters for volumes of several hundred megabytes.
+    if (isPdftoppmAvailable()) {
+      const { stdout } = await promisify(execFile)(
+        'pdfinfo',
+        ['-f', '1', '-l', '1000000', this.filePath],
+        { maxBuffer: 50 * 1024 * 1024 },
+      );
+      return parsePdfinfoAspects(stdout);
+    }
+
     const mupdf = await import('mupdf');
     const doc = mupdf.Document.openDocument(fs.readFileSync(this.filePath), 'application/pdf');
     const aspects: (number | null)[] = [];
@@ -66,6 +78,25 @@ export class PdfPageSource implements PageSource {
   close(): void {
     // pdftoppm/mupdf paths are stateless; nothing to release.
   }
+}
+
+/** Page shapes from `pdfinfo -f -l` output, which lists size before rotation. */
+export function parsePdfinfoAspects(output: string): (number | null)[] {
+  const aspects: (number | null)[] = [];
+  for (const line of output.split('\n')) {
+    const size = /^Page\s+(\d+) size:\s+([\d.]+) x ([\d.]+)/.exec(line);
+    if (size) {
+      const [page, width, height] = size.slice(1).map(Number);
+      aspects[page - 1] = width > 0 && height > 0 ? width / height : null;
+      continue;
+    }
+    const rotation = /^Page\s+(\d+) rot:\s+(\d+)/.exec(line);
+    if (rotation && Number(rotation[2]) % 180 === 90) {
+      const aspect = aspects[Number(rotation[1]) - 1];
+      if (aspect) aspects[Number(rotation[1]) - 1] = 1 / aspect;
+    }
+  }
+  return Array.from(aspects, (aspect) => aspect ?? null);
 }
 
 async function extractWithMupdf(pdfPath: string, pageNumber: number, dpi: number): Promise<Buffer> {
