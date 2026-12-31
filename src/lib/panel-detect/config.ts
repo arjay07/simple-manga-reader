@@ -87,17 +87,46 @@ export interface ReadingOrderConfig {
    * the panel's own extent. Detected boxes are a little loose, so a true gutter
    * can appear to clip its neighbours slightly. Default 0.05. */
   cleanCutMaxClip: number;
-  /** When a row cut slices a panel, the slice is put down to loose boxes rather
-   * than a real column when at least this fraction of the part past the cut
-   * overlaps a panel in the next row. Above 1 turns the allowance off.
+  /** How far a panel's edge may sit from the straight line shared by a slanted
+   * row, as a fraction of page height, before the panels count as columns
+   * instead. Default 0.03. */
+  rowLineTolerance: number;
+  /** Steepest row line considered, in page heights per page width. Default 0.45. */
+  rowLineMaxSlope: number;
+  /** Each side of a slanted row line must span at least this fraction of the
+   * region's width. Default 0.8. */
+  rowMinWidthRatio: number;
+  /** A panel with at least this fraction of its area inside a larger one is an
+   * inset. Default 0.8. */
+  insetMinInside: number;
+  /** An inset whose centre lies below this fraction of its host's height reads
+   * after the host. Default 0.65. */
+  lowInsetMin: number;
+  /** When two boxes overlap by at least this fraction of the smaller one's
+   * width or height, only the larger is trimmed; below it they meet halfway.
    * Default 0.5. */
-  looseOverlapMinRatio: number;
+  coveredMinRatio: number;
+  /** Below a slanted row, how much higher (as a fraction of page height) the left
+   * column must start than the right one for its top panel to be read first.
+   * Default 0.05. */
+  higherStartMin: number;
   /** Page width / height at or above which a page is a two-page spread.
    * Default 1.15. */
   spreadMinAspect: number;
   /** How far from the middle of a spread, as a fraction of its width, the gap
    * between its two pages may sit. Default 0.06. */
   spineTolerance: number;
+  /** Most a panel may be clipped by the spine cut, as a fraction of its own
+   * width. A little loose, so a slanted edge at the fold does not hide it.
+   * Default 0.15. */
+  spineMaxClip: number;
+  /** Largest gap or overlap between stacked panels of a four-panel strip, as a
+   * fraction of page height. Default 0.02. */
+  stripMaxGap: number;
+  /** In four-panel strips the shortest panel is at least this fraction of the
+   * tallest, and stacked panels line up by this fraction of their width.
+   * Default 0.85. */
+  stripMinMatchRatio: number;
 }
 
 export interface ContourConfig {
@@ -145,9 +174,18 @@ export const DEFAULT_PANEL_DETECT_CONFIG: PanelDetectConfig = {
     tallColumnMinHeightRatio: 0.75,
     rowOverlapMinRatio: 0.66,
     cleanCutMaxClip: 0.05,
-    looseOverlapMinRatio: 0.5,
+    rowLineTolerance: 0.03,
+    rowLineMaxSlope: 0.45,
+    rowMinWidthRatio: 0.8,
+    insetMinInside: 0.8,
+    lowInsetMin: 0.65,
+    coveredMinRatio: 0.5,
+    higherStartMin: 0.05,
     spreadMinAspect: 1.15,
     spineTolerance: 0.06,
+    spineMaxClip: 0.15,
+    stripMaxGap: 0.02,
+    stripMinMatchRatio: 0.85,
   },
   contour: {
     grayscaleThreshold: 200,
