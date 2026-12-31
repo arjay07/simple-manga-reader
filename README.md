@@ -148,7 +148,7 @@ Smart Panel Zoom uses a YOLOv11 object detection model to identify individual ma
 3. The reader auto-zooms to each panel in sequence — tap to advance, double-tap to toggle back to full-page view
 4. Panel data is cached in SQLite so detection only runs once per page
 
-The model auto-downloads from Hugging Face on first use (~25 MB) and is stored in the `models/` directory.
+The model auto-downloads from Hugging Face on first use (~80 MB) and is stored in the `models/` directory.
 
 ### Setting up panel data
 
@@ -157,7 +157,7 @@ Panel detection needs to run before Smart Panel Zoom can be used. There are two 
 **Test detection on individual pages** — `/admin/panel-detect`
 
 - Select a series, volume, and page number
-- Adjust the confidence threshold (default 0.25)
+- Adjust the confidence threshold (default 0.5)
 - Preview detected panels with colored overlays
 - Useful for verifying detection quality before batch processing
 

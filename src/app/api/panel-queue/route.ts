@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
+import { resolveConfidence } from '@/lib/panel-detect/config';
 import { queueProcessor } from '@/lib/panel-detect/queue-processor';
 
 export async function POST(req: NextRequest) {
@@ -8,7 +9,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
-    const { seriesId, volumeIds, confidenceThreshold = 0.25, force = false } = body;
+    const { seriesId, volumeIds, confidenceThreshold, force = false } = body;
 
     if (!seriesId) {
       return NextResponse.json({ error: 'seriesId is required' }, { status: 400 });
@@ -21,7 +22,7 @@ export async function POST(req: NextRequest) {
     const state = await queueProcessor.create(
       Number(seriesId),
       volumeIds.map(Number),
-      confidenceThreshold,
+      resolveConfidence(confidenceThreshold),
       force,
     );
 

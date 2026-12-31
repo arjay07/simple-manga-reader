@@ -8,7 +8,7 @@ TBD - created by archiving change panel-data-generation. Update Purpose after ar
 
 ### Requirement: Start a panel generation job
 
-The system SHALL expose `POST /api/panel-jobs` to start a new panel generation job for a specified volume. The request body SHALL include `volumeId` and optionally `confidenceThreshold` (default 0.25).
+The system SHALL expose `POST /api/panel-jobs` to start a new panel generation job for a specified volume. The request body SHALL include `volumeId` and optionally `confidenceThreshold` (default 0.5).
 
 #### Scenario: Successful job start
 

@@ -33,8 +33,8 @@ RUN adduser --system --uid 1001 nextjs
 COPY --from=build /app/public ./public
 
 # Create writable directories
-RUN mkdir -p /app/data /app/public/covers /manga
-RUN chown -R nextjs:nodejs /app/data /app/public/covers /manga
+RUN mkdir -p /app/data /app/models /app/public/covers /manga
+RUN chown -R nextjs:nodejs /app/data /app/models /app/public/covers /manga
 
 # Copy standalone build output
 COPY --from=build --chown=nextjs:nodejs /app/.next/standalone ./

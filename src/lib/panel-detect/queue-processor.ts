@@ -44,6 +44,13 @@ export interface QueueState {
   createdAt?: string;
 }
 
+/**
+ * The default before the medium model. The admin page always sent it, so a queue
+ * left over from then holds it whether or not anyone chose it. The cost: a 0.25
+ * picked on purpose is also moved if the server restarts before that queue ends.
+ */
+const PREVIOUS_DEFAULT_CONFIDENCE = 0.25;
+
 /** SQLite's datetime('now') is UTC but carries no zone, which Date would read as local time. */
 function parseSqliteUtc(value: string | null): number | undefined {
   return value ? new Date(`${value.replace(' ', 'T')}Z`).getTime() : undefined;
@@ -149,7 +156,7 @@ class QueueProcessor {
       if (!recent) {
         return {
           status: 'pending',
-          confidenceThreshold: 0.25,
+          confidenceThreshold: DEFAULT_PANEL_DETECT_CONFIG.ml.confidence,
           force: false,
           items: [],
           totalVolumes: 0,
@@ -190,7 +197,7 @@ class QueueProcessor {
     if (!queue) {
       return {
         status: 'pending',
-        confidenceThreshold: 0.25,
+        confidenceThreshold: DEFAULT_PANEL_DETECT_CONFIG.ml.confidence,
         force: false,
         items: [],
         totalVolumes: 0,
@@ -454,6 +461,16 @@ class QueueProcessor {
     db.prepare(
       "UPDATE panel_queue_items SET status = 'pending' WHERE queue_id = ? AND status IN ('paused', 'running')",
     ).run(queue.id);
+
+    // The old default suits the old model only, so move it to the current one.
+    if (queue.confidence_threshold === PREVIOUS_DEFAULT_CONFIDENCE) {
+      const confidence = DEFAULT_PANEL_DETECT_CONFIG.ml.confidence;
+      db.prepare('UPDATE panel_queue SET confidence_threshold = ? WHERE id = ?').run(
+        confidence,
+        queue.id,
+      );
+      console.log(`Panel queue ${queue.id} now uses the default confidence of ${confidence}`);
+    }
     console.log(`Restored panel queue ${queue.id} as paused — resume manually when ready`);
   }
 
@@ -517,6 +534,7 @@ class QueueProcessor {
         await this.awaitJobCompletion();
 
         const finalState = jobManager.getState();
+        if (finalState.status === 'error') throw new Error(finalState.error);
 
         // Update item as completed
         db.prepare(

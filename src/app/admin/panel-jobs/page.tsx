@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { PageHeader } from '@/components/PageHeader';
 import { apiUrl } from '@/lib/basePath';
 import { DetectionCanvas } from '@/components/DetectionCanvas';
+import { DEFAULT_PANEL_DETECT_CONFIG } from '@/lib/panel-detect/config';
 import type { Panel } from '@/lib/panel-detect/types';
 import type { SeriesListItem, Volume as FullVolume } from '@/types';
 
@@ -96,7 +97,9 @@ function PanelJobsPage() {
   const [volumes, setVolumes] = useState<Volume[]>([]);
   const [checkedVolumes, setCheckedVolumes] = useState<Set<number>>(new Set());
   const [panelStatus, setPanelStatus] = useState<Record<number, PanelDataStatus>>({});
-  const [confidence, setConfidence] = useState(0.25);
+  // null until the slider is moved, so the server applies its own default
+  const [confidence, setConfidence] = useState<number | null>(null);
+  const shownConfidence = confidence ?? DEFAULT_PANEL_DETECT_CONFIG.ml.confidence;
   const [force, setForce] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [queue, setQueue] = useState<QueueState | null>(null);
@@ -380,12 +383,12 @@ function PanelJobsPage() {
               min={0.05}
               max={0.95}
               step={0.05}
-              value={confidence}
+              value={shownConfidence}
               onChange={(e) => setConfidence(parseFloat(e.target.value))}
               disabled={isActive}
               className="flex-1 max-w-[200px] accent-accent"
             />
-            <span className="text-sm font-mono w-12 text-right">{confidence.toFixed(2)}</span>
+            <span className="text-sm font-mono w-12 text-right">{shownConfidence.toFixed(2)}</span>
           </div>
           <label className="flex items-center gap-2 text-sm cursor-pointer">
             <input

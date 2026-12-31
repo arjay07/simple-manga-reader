@@ -3,10 +3,11 @@
  *
  * Every threshold that was previously inlined as a magic number in `ml.ts`,
  * `reading-order.ts`, and `contour.ts` lives here with a name and a JSDoc
- * note explaining what it controls and why the default is what it is. The
- * defaults in {@link DEFAULT_PANEL_DETECT_CONFIG} reproduce the historical
- * behaviour byte-for-byte; passing a partial/overridden config is how A/B
- * tuning (and, later, per-series tuning) happens without a code change.
+ * note explaining what it controls and why the default is what it is. The `ml`
+ * defaults in {@link DEFAULT_PANEL_DETECT_CONFIG} are tuned for the model named
+ * in `model-downloader.ts`, so change the two together; passing an overridden
+ * config is how A/B tuning (and, later, per-series tuning) happens without a
+ * code change.
  *
  * Each consumer reads its own sub-object (`config.ml`, `config.readingOrder`,
  * `config.contour`). Functions accept `config?: PanelDetectConfig` and fall
@@ -17,7 +18,7 @@ export interface MlConfig {
   /** Letterbox input square the YOLO model expects, in pixels. Default 640. */
   inputSize: number;
   /** Minimum frame-class confidence for a detection to be kept. Lower =
-   * more (and noisier) panels. Default 0.25. */
+   * more (and noisier) panels. Default 0.5. */
   confidence: number;
   /** IoU above which two overlapping boxes are merged by non-maximum
    * suppression. Default 0.45. */
@@ -41,6 +42,17 @@ export interface MlConfig {
   blankBrightnessThreshold: number;
   /** Fraction of white pixels above which a region is judged blank. Default 0.9. */
   blankPixelFraction: number;
+  /** A box scoring at least this is never dropped by containment suppression,
+   * so a panel overlapped by a slightly higher-scoring neighbour survives.
+   * Above 1 exempts nothing. Default 0.5. */
+  containmentExemptConfidence: number;
+  /** A box scoring at least this is never dropped as blank, so a mostly white
+   * panel the model is sure of survives. Above 1 exempts nothing. Default 0.5. */
+  blankExemptConfidence: number;
+  /** When set, a panel inferred from an uncovered region is kept only if the
+   * model also has a frame box of at least this confidence there (IoU 0.5 or
+   * more). `null` keeps every inferred panel. Default 0.05. */
+  gapBackingConfidence: number | null;
 }
 
 export interface ReadingOrderConfig {
@@ -116,7 +128,7 @@ export interface PanelDetectConfig {
 export const DEFAULT_PANEL_DETECT_CONFIG: PanelDetectConfig = {
   ml: {
     inputSize: 640,
-    confidence: 0.25,
+    confidence: 0.5,
     nmsIouThreshold: 0.45,
     containmentThreshold: 0.6,
     overlapThreshold: 0.3,
@@ -124,6 +136,9 @@ export const DEFAULT_PANEL_DETECT_CONFIG: PanelDetectConfig = {
     minGapFraction: 0.1,
     blankBrightnessThreshold: 230,
     blankPixelFraction: 0.9,
+    containmentExemptConfidence: 0.5,
+    blankExemptConfidence: 0.5,
+    gapBackingConfidence: 0.05,
   },
   readingOrder: {
     maxStraddleRatio: 0.25,
@@ -143,3 +158,10 @@ export const DEFAULT_PANEL_DETECT_CONFIG: PanelDetectConfig = {
   },
   sessionIdleMs: 5 * 60 * 1000,
 };
+
+/** The confidence threshold a request asked for, or the configured one when it named none. */
+export function resolveConfidence(requested: unknown): number {
+  return typeof requested === 'number' && Number.isFinite(requested)
+    ? requested
+    : DEFAULT_PANEL_DETECT_CONFIG.ml.confidence;
+}

@@ -11,7 +11,11 @@ const holder = vi.hoisted(() => ({ db: null as unknown as import('better-sqlite3
 const mocks = vi.hoisted(() => ({
   jobIsActive: vi.fn<() => boolean>(() => false),
   jobStart: vi.fn<(...a: unknown[]) => Promise<void>>(async () => {}),
-  jobGetState: vi.fn(() => ({ totalPages: 0, processedPages: 0, currentPage: 0 })),
+  jobGetState: vi.fn<() => Record<string, unknown>>(() => ({
+    totalPages: 0,
+    processedPages: 0,
+    currentPage: 0,
+  })),
   jobCancel: vi.fn(),
   jobPause: vi.fn(),
   jobResume: vi.fn(),
@@ -50,10 +54,12 @@ function seedSeriesAndVolumes() {
   insert.run(2, 'V2', 'V2.pdf', 2);
 }
 
-function insertQueue(status: string): number {
+function insertQueue(status: string, confidence = 0.25): number {
   const r = holder.db
-    .prepare("INSERT INTO panel_queue (series_id, status, confidence_threshold, force) VALUES (1, ?, 0.25, 0)")
-    .run(status);
+    .prepare(
+      'INSERT INTO panel_queue (series_id, status, confidence_threshold, force) VALUES (1, ?, ?, 0)',
+    )
+    .run(status, confidence);
   return r.lastInsertRowid as number;
 }
 
@@ -104,6 +110,36 @@ describe('queueProcessor.restoreFromDb', () => {
 
     expect(queueStatus(queueId)).toBe('paused');
     expect(itemStatuses(queueId)).toEqual(['pending', 'pending']);
+  });
+
+  it.each([
+    ['moves the old default of 0.25 to the current default', 0.25, 0.5],
+    ['keeps any other threshold', 0.4, 0.4],
+  ])('%s', async (_name, stored, expected) => {
+    insertItem(insertQueue('paused', stored), 1, 0, 'paused');
+
+    await queueProcessor.restoreFromDb();
+    queueProcessor.resume();
+
+    await vi.waitFor(() => expect(mocks.jobStart).toHaveBeenCalledWith(1, expected, false));
+    expect(queueProcessor.getState().confidenceThreshold).toBe(expected);
+  });
+});
+
+describe('queueProcessor.create', () => {
+  it('runs with exactly the threshold it is given, even the old default', async () => {
+    await queueProcessor.create(1, [1], 0.25, false);
+
+    expect(mocks.jobStart).toHaveBeenCalledWith(1, 0.25, false);
+    expect(queueProcessor.getState().confidenceThreshold).toBe(0.25);
+  });
+
+  it('records a volume whose job failed as an error, not as completed', async () => {
+    mocks.jobGetState.mockReturnValue({ status: 'error', error: 'no model' });
+
+    const { queueId } = await queueProcessor.create(1, [1], 0.5, false);
+
+    await vi.waitFor(() => expect(itemStatuses(queueId!)).toEqual(['error']));
   });
 });
 
