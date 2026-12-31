@@ -70,6 +70,8 @@ export const SCHEMA_SQL = `
       page_type TEXT NOT NULL,
       processing_time_ms INTEGER,
       confidence_threshold REAL,
+      -- Page width / height, so ordering can recognise two-page spreads.
+      page_aspect REAL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       UNIQUE(volume_id, page_number)
     );
@@ -150,6 +152,13 @@ export function getDb(): Database.Database {
   const volumeColumns = db.pragma('table_info(volumes)') as { name: string }[];
   if (!volumeColumns.some((c) => c.name === 'format')) {
     db.exec(`ALTER TABLE volumes ADD COLUMN format TEXT NOT NULL DEFAULT 'pdf'`);
+  }
+
+  // Migration: add panel_data.page_aspect if missing (existing DBs). Rows stay
+  // NULL until backfillPageAspects() measures them after boot.
+  const panelColumns = db.pragma('table_info(panel_data)') as { name: string }[];
+  if (!panelColumns.some((c) => c.name === 'page_aspect')) {
+    db.exec(`ALTER TABLE panel_data ADD COLUMN page_aspect REAL`);
   }
 
   return db;

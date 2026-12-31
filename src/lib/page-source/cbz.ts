@@ -1,5 +1,6 @@
 import StreamZip from 'node-stream-zip';
 import path from 'path';
+import { imageAspect } from './image-aspect';
 import type { PageSource } from './types';
 import { isRecognisedImageExtension } from './types';
 
@@ -67,6 +68,14 @@ export class CbzPageSource implements PageSource {
   async countPages(): Promise<number> {
     const names = await this.loadEntryNames();
     return names.length;
+  }
+
+  async pageAspects(): Promise<(number | null)[]> {
+    const aspects: (number | null)[] = [];
+    for (const name of await this.loadEntryNames()) {
+      aspects.push(await imageAspect(await this.getZip().entryData(name)).catch(() => null));
+    }
+    return aspects;
   }
 
   async extractPage(pageNumber: number): Promise<Buffer> {

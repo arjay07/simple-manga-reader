@@ -21,6 +21,23 @@ export class PdfPageSource implements PageSource {
     return count;
   }
 
+  async pageAspects(): Promise<(number | null)[]> {
+    const mupdf = await import('mupdf');
+    const doc = mupdf.Document.openDocument(fs.readFileSync(this.filePath), 'application/pdf');
+    const aspects: (number | null)[] = [];
+    try {
+      for (let i = 0; i < doc.countPages(); i++) {
+        const page = doc.loadPage(i);
+        const [x0, y0, x1, y1] = page.getBounds();
+        page.destroy();
+        aspects.push(y1 > y0 ? (x1 - x0) / (y1 - y0) : null);
+      }
+    } finally {
+      doc.destroy();
+    }
+    return aspects;
+  }
+
   async extractPage(pageNumber: number, opts?: { dpi?: number }): Promise<Buffer> {
     const dpi = opts?.dpi ?? DEFAULT_DPI;
 

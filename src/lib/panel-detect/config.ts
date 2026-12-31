@@ -68,9 +68,24 @@ export interface ReadingOrderConfig {
   /** In the no-valid-cut fallback, two panels read as a ROW (right-to-left)
    * when their vertical overlap exceeds this fraction of the shorter panel's
    * height; otherwise they read stacked (higher first). Smaller = more pairs
-   * treated as rows. 0.75 sits between confirmed stacked pairs (≤0.60) and
-   * confirmed row pairs (≥0.99) across the verified real pages. Default 0.75. */
+   * treated as rows. 0.66 sits between confirmed stacked pairs (≤0.60) and the
+   * loosest known row pair (0.72). Default 0.66. */
   rowOverlapMinRatio: number;
+  /** A cut counts as clean when it clips no panel by more than this fraction of
+   * the panel's own extent. Detected boxes are a little loose, so a true gutter
+   * can appear to clip its neighbours slightly. Default 0.05. */
+  cleanCutMaxClip: number;
+  /** When a row cut slices a panel, the slice is put down to loose boxes rather
+   * than a real column when at least this fraction of the part past the cut
+   * overlaps a panel in the next row. Above 1 turns the allowance off.
+   * Default 0.5. */
+  looseOverlapMinRatio: number;
+  /** Page width / height at or above which a page is a two-page spread.
+   * Default 1.15. */
+  spreadMinAspect: number;
+  /** How far from the middle of a spread, as a fraction of its width, the gap
+   * between its two pages may sit. Default 0.06. */
+  spineTolerance: number;
 }
 
 export interface ContourConfig {
@@ -113,7 +128,11 @@ export const DEFAULT_PANEL_DETECT_CONFIG: PanelDetectConfig = {
   readingOrder: {
     maxStraddleRatio: 0.25,
     tallColumnMinHeightRatio: 0.75,
-    rowOverlapMinRatio: 0.75,
+    rowOverlapMinRatio: 0.66,
+    cleanCutMaxClip: 0.05,
+    looseOverlapMinRatio: 0.5,
+    spreadMinAspect: 1.15,
+    spineTolerance: 0.06,
   },
   contour: {
     grayscaleThreshold: 200,

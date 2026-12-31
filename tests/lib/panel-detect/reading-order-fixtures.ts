@@ -5,7 +5,7 @@
  * paired with the correct RTL reading order. Panels are listed in p1..pN order, matching the ids
  * `assignReadingOrder` assigns by input position, so `expectedOrder` references them by id.
  *
- * 'verified: true' = the order is human-confirmed (user, 2026-06-09). All fixtures currently pass;
+ * 'verified: true' = the order is human-confirmed (user, 2026-06-09);
  * a fixture for a newly found bug should set 'knownFailing: true' until a fix lands.
  *
  * Provenance: real ML-detected panel geometry captured from library pages (not committed).
@@ -22,6 +22,8 @@ export interface ReadingOrderFixture {
   panels: RawPanel[];
   /** Correct RTL reading order, by panel id. */
   expectedOrder: string[];
+  /** Page width / height, when it matters (two-page spreads). */
+  aspect?: number;
   /** True when the CURRENT assignReadingOrder gets this wrong (test uses it.fails). */
   knownFailing?: boolean;
 }
@@ -238,5 +240,263 @@ export const READING_ORDER_FIXTURES: ReadingOrderFixture[] = [
       box(0.060923, 0.744036, 0.197501, 0.255964), // p11
     ],
     expectedOrder: ['p2', 'p1', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11'],
+  },
+  // Judged from the artwork by Claude (2026-12-31) and not checked by a person.
+  {
+    name: 'Dragon Ball volume id 34 p72',
+    description: 'Panels stacked beside a taller one: the right column is finished first.',
+    verified: false,
+    panels: [
+      box(0.1358, 0.0801, 0.7311, 0.3649), // p1
+      box(0.133, 0.311, 0.4639, 0.3678), // p2
+      box(0.6041, 0.4148, 0.314, 0.5852), // p3
+      box(0.1305, 0.6632, 0.4646, 0.2691), // p4
+    ],
+    expectedOrder: ['p1', 'p3', 'p2', 'p4'],
+  },
+  {
+    name: 'Witch Hat Atelier volume id 421 p113',
+    description: 'Panels stacked beside a taller one: the right column is finished first.',
+    verified: false,
+    panels: [
+      box(0.7293, 0.0703, 0.1893, 0.218), // p1
+      box(0.5318, 0.0701, 0.1803, 0.2173), // p2
+      box(0.5297, 0.3086, 0.3881, 0.1591), // p3
+      box(0.0955, 0.0699, 0.4171, 0.5244), // p4
+      box(0.5287, 0.4887, 0.3886, 0.1073), // p5
+      box(0.7733, 0.6147, 0.1428, 0.316), // p6
+      box(0.3235, 0.614, 0.4382, 0.3142), // p7
+      box(0.0006, 0.6135, 0.3065, 0.3865), // p8
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p5', 'p4', 'p6', 'p7', 'p8'],
+  },
+  {
+    name: 'Dragon Ball Super volume id 209 p208',
+    description: 'Panels stacked beside a taller one: the right column is finished first.',
+    verified: false,
+    panels: [
+      box(0.6138, 0.0346, 0.2262, 0.3095), // p1
+      box(0.1624, 0.0965, 0.4458, 0.1247), // p2
+      box(0.1605, 0.2403, 0.4483, 0.1035), // p3
+      box(0.1618, 0.3625, 0.6785, 0.1267), // p4
+      box(0.1618, 0.5099, 0.2959, 0.0747), // p5
+      box(0.6687, 0.5107, 0.1715, 0.3043), // p6
+      box(0.4659, 0.5105, 0.1963, 0.3049), // p7
+      box(0.162, 0.6053, 0.2968, 0.2095), // p8
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p6', 'p7', 'p5', 'p8'],
+  },
+  {
+    name: 'Bleach (Color) volume id 386 p86',
+    description: 'Two-page spread: the right page is read before the left.',
+    verified: false,
+    aspect: 1.5,
+    panels: [
+      box(0.5182, 0.0014, 0.4814, 0.5004), // p1
+      box(0.3185, 0.0927, 0.153, 0.3081), // p2
+      box(0.031, 0.0906, 0.3253, 0.3508), // p3
+      box(0.7961, 0.4016, 0.2037, 0.5975), // p4
+      box(0.5195, 0.4495, 0.3744, 0.5505), // p5
+      box(0.2431, 0.4093, 0.2282, 0.245), // p6
+      box(0.0296, 0.4379, 0.2463, 0.2073), // p7
+      box(0.0302, 0.6602, 0.4417, 0.3373), // p8
+    ],
+    expectedOrder: ['p1', 'p4', 'p5', 'p2', 'p3', 'p6', 'p7', 'p8'],
+  },
+  {
+    name: 'Demon Slayer volume id 100 p108',
+    description: 'Four-panel strips read column by column; the boxes alone look like a plain grid.',
+    verified: false,
+    knownFailing: true,
+    panels: [
+      box(0.02, 0.02, 0.96, 0.088), // p1
+      box(0.5251, 0.109, 0.3869, 0.2074), // p2
+      box(0.1233, 0.108, 0.3937, 0.2067), // p3
+      box(0.5239, 0.3178, 0.3874, 0.2035), // p4
+      box(0.1239, 0.3162, 0.3909, 0.2037), // p5
+      box(0.5201, 0.5226, 0.3916, 0.2041), // p6
+      box(0.1246, 0.52, 0.3908, 0.2059), // p7
+      box(0.5204, 0.7305, 0.3914, 0.2013), // p8
+      box(0.1242, 0.7266, 0.3924, 0.2044), // p9
+    ],
+    expectedOrder: ['p1', 'p2', 'p4', 'p6', 'p8', 'p3', 'p5', 'p7', 'p9'],
+  },
+  {
+    name: 'Bleach (Color) volume id 385 p66',
+    description: 'Two-page spread: the right page is read before the left.',
+    verified: false,
+    aspect: 1.5,
+    panels: [
+      box(0.6371, 0.0921, 0.3304, 0.2848), // p1
+      box(0.5293, 0.0935, 0.1391, 0.3016), // p2
+      box(0.2051, 0.0013, 0.2702, 0.4185), // p3
+      box(0.0365, 0.0731, 0.1856, 0.1978), // p4
+      box(0.036, 0.2686, 0.1745, 0.1501), // p5
+      box(0.5295, 0.3529, 0.4394, 0.3046), // p6
+      box(0.2332, 0.4446, 0.2429, 0.179), // p7
+      box(0.0366, 0.4457, 0.1912, 0.1781), // p8
+      box(0.5292, 0.6157, 0.4372, 0.3099), // p9
+      box(0.1908, 0.6495, 0.2848, 0.3375), // p10
+      box(0.0218, 0.6513, 0.1916, 0.1297), // p11
+      box(0.0001, 0.7669, 0.2003, 0.222), // p12
+    ],
+    expectedOrder: ['p1', 'p2', 'p6', 'p9', 'p3', 'p4', 'p5', 'p7', 'p8', 'p10', 'p11', 'p12'],
+  },
+  {
+    name: 'Naruto volume id 312 p113',
+    description:
+      'The far-right column is finished before the big left panel, but loose boxes look like rows.',
+    verified: false,
+    aspect: 1.5,
+    knownFailing: true,
+    panels: [
+      box(0.817, 0.0007, 0.1828, 0.3709), // p1
+      box(0.8175, 0.4014, 0.1822, 0.1432), // p2
+      box(0.8179, 0.5749, 0.1819, 0.1618), // p3
+      box(0, 0, 0.7876, 0.7488), // p4
+      box(0.8175, 0.7643, 0.1824, 0.2346), // p5
+      box(0.5571, 0.7008, 0.2259, 0.2977), // p6
+      box(0.3777, 0.7419, 0.0922, 0.2568), // p7
+      box(0.2948, 0.7574, 0.1014, 0.2405), // p8
+      box(0.0001, 0.7516, 0.2863, 0.2469), // p9
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p5', 'p4', 'p6', 'p7', 'p8', 'p9'],
+  },
+  {
+    name: 'Demon Slayer volume id 118 p190',
+    description: 'Four-panel strips read column by column; the boxes alone look like a plain grid.',
+    verified: false,
+    knownFailing: true,
+    panels: [
+      box(0.02, 0.02, 0.96, 0.2129), // p1
+      box(0.4899, 0.2331, 0.3791, 0.2285), // p2
+      box(0.0942, 0.2329, 0.3703, 0.2293), // p3
+      box(0.4891, 0.4637, 0.3796, 0.2213), // p4
+      box(0.1181, 0.4665, 0.3458, 0.2156), // p5
+      box(0.4867, 0.685, 0.381, 0.2355), // p6
+      box(0.0922, 0.6832, 0.3727, 0.2373), // p7
+    ],
+    expectedOrder: ['p1', 'p2', 'p4', 'p6', 'p3', 'p5', 'p7'],
+  },
+  {
+    name: 'Bleach (Color) volume id 385 p28',
+    description: 'Two-page spread: the right page is read before the left.',
+    verified: false,
+    aspect: 1.5,
+    panels: [
+      box(0.8234, 0.0924, 0.144, 0.2646), // p1
+      box(0.529, 0.0919, 0.2896, 0.2656), // p2
+      box(0.0324, 0.0029, 0.4415, 0.2482), // p3
+      box(0.732, 0.3849, 0.2341, 0.212), // p4
+      box(0.5302, 0.3855, 0.195, 0.2109), // p5
+      box(0.0311, 0.2723, 0.442, 0.434), // p6
+      box(0.5294, 0.6211, 0.4375, 0.3641), // p7
+      box(0.1845, 0.7303, 0.2878, 0.196), // p8
+      box(0.0319, 0.7302, 0.1475, 0.1953), // p9
+    ],
+    expectedOrder: ['p1', 'p2', 'p4', 'p5', 'p7', 'p3', 'p6', 'p8', 'p9'],
+  },
+  {
+    name: 'Dragon Ball Super (Colored) volume id 235 p88',
+    description: 'Panels stacked beside a taller one: the right column is finished first.',
+    verified: false,
+    panels: [
+      box(0.3019, 0, 0.6382, 0.2272), // p1
+      box(0.5883, 0.2491, 0.3511, 0.3091), // p2
+      box(0.3029, 0.2497, 0.2747, 0.3097), // p3
+      box(0, 0.0918, 0.296, 0.6199), // p4
+      box(0.3024, 0.582, 0.6348, 0.1313), // p5
+      box(0, 0.7316, 0.9396, 0.2656), // p6
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p5', 'p4', 'p6'],
+  },
+  {
+    name: 'Dragon Ball Super volume id 209 p23',
+    description: 'Panels stacked beside a taller one: the right column is finished first.',
+    verified: false,
+    panels: [
+      box(0.6381, 0.0334, 0.2626, 0.2756), // p1
+      box(0.1617, 0.096, 0.4709, 0.2126), // p2
+      box(0.1603, 0.3289, 0.7402, 0.2004), // p3
+      box(0.6172, 0.5479, 0.2827, 0.114), // p4
+      box(0.6152, 0.6481, 0.2843, 0.1209), // p5
+      box(0.3672, 0.5486, 0.2433, 0.2665), // p6
+      box(0.1625, 0.5487, 0.196, 0.2639), // p7
+      box(0.6154, 0.7583, 0.2845, 0.1181), // p8
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5', 'p8', 'p6', 'p7'],
+  },
+  {
+    name: 'Bleach (Color) volume id 385 p121',
+    description: 'Two-page spread: the right page is read before the left.',
+    verified: false,
+    aspect: 1.5,
+    panels: [
+      box(0.7435, 0.0305, 0.2236, 0.2145), // p1
+      box(0.5274, 0.0316, 0.2115, 0.2135), // p2
+      box(0.7731, 0.27, 0.1947, 0.1041), // p3
+      box(0.7726, 0.3985, 0.1953, 0.2305), // p4
+      box(0.5278, 0.27, 0.239, 0.3592), // p5
+      box(0, 0.0016, 0.4721, 0.3617), // p6
+      box(0.2185, 0.3206, 0.2532, 0.1893), // p7
+      box(0.0316, 0.2557, 0.2034, 0.258), // p8
+      box(0.5278, 0.6532, 0.4388, 0.272), // p9
+      box(0, 0.526, 0.4707, 0.4704), // p10
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5', 'p9', 'p6', 'p7', 'p8', 'p10'],
+  },
+  {
+    name: 'Witch Hat Atelier volume id 418 p51',
+    description: 'Two-page spread: the right page is read before the left.',
+    verified: false,
+    aspect: 1.5,
+    panels: [
+      box(0.7739, 0.0013, 0.1866, 0.6561), // p1
+      box(0.5526, 0.0718, 0.2144, 0.1838), // p2
+      box(0.0412, 0.0665, 0.4086, 0.0815), // p3
+      box(0.0433, 0.1601, 0.4061, 0.1249), // p4
+      box(0.5523, 0.2768, 0.215, 0.3827), // p5
+      box(0.02, 0.2768, 0.5323, 0.3827), // p6
+      box(0.6504, 0.6774, 0.3091, 0.2553), // p7
+      box(0.5515, 0.6767, 0.0911, 0.258), // p8
+      box(0.3092, 0.6882, 0.1392, 0.2391), // p9
+      box(0.1196, 0.6873, 0.1815, 0.2401), // p10
+      box(0.041, 0.6884, 0.0715, 0.238), // p11
+    ],
+    expectedOrder: ['p1', 'p2', 'p5', 'p7', 'p8', 'p3', 'p4', 'p6', 'p9', 'p10', 'p11'],
+  },
+  {
+    name: 'Bleach (Color) volume id 386 p74',
+    description: 'Two-page spread: the right page is read before the left.',
+    verified: false,
+    aspect: 1.5,
+    panels: [
+      box(0.5214, 0.0052, 0.4784, 0.6304), // p1
+      box(0.3026, 0.0938, 0.1675, 0.2661), // p2
+      box(0.1748, 0.0931, 0.1203, 0.2662), // p3
+      box(0.0291, 0.0926, 0.1404, 0.2672), // p4
+      box(0.2686, 0.3877, 0.2013, 0.2207), // p5
+      box(0.0291, 0.3878, 0.2335, 0.2204), // p6
+      box(0.5214, 0.6581, 0.4786, 0.3408), // p7
+      box(0.243, 0.6347, 0.2263, 0.3629), // p8
+      box(0, 0.6357, 0.2384, 0.3615), // p9
+    ],
+    expectedOrder: ['p1', 'p7', 'p2', 'p3', 'p4', 'p5', 'p6', 'p8', 'p9'],
+  },
+  {
+    name: 'Bleach (Color) volume id 385 p110',
+    description: 'Two-page spread: the right page is read before the left.',
+    verified: false,
+    aspect: 1.5,
+    panels: [
+      box(0.5202, 0.0006, 0.4798, 0.3184), // p1
+      box(0.0302, 0.0907, 0.4418, 0.149), // p2
+      box(0.5278, 0.3403, 0.4719, 0.1583), // p3
+      box(0.5283, 0.4681, 0.44, 0.3572), // p4
+      box(0.0003, 0.267, 0.4702, 0.7272), // p5
+      box(0.7591, 0.8491, 0.2096, 0.1387), // p6
+      box(0.529, 0.8497, 0.2245, 0.1483), // p7
+    ],
+    expectedOrder: ['p1', 'p3', 'p4', 'p6', 'p7', 'p2', 'p5'],
   },
 ];

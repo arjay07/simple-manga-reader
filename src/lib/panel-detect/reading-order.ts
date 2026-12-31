@@ -5,6 +5,12 @@ import {
   DEFAULT_PANEL_DETECT_CONFIG,
 } from './config';
 
+/** What ordering needs to know about the page besides its panels. */
+export interface PageShape {
+  /** Page width divided by height. Unknown is treated as a single page. */
+  aspect?: number | null;
+}
+
 interface PanelWithId extends RawPanel {
   id: string;
 }
@@ -15,6 +21,10 @@ interface PanelWithId extends RawPanel {
  * Strategy: recursive XY-cut (binary space partition). At each step we score
  * every candidate cut line and take the best *separating* one:
  *
+ *   0. Two-page spread (`page.aspect` is landscape): split at the spine first,
+ *      so the right page is read completely before the left one. A panel that
+ *      crosses the spine blocks this split; the rules below then peel it off
+ *      and the spine is tried again inside each remaining group.
  *   1. Tall right-hand column first: when a clean vertical cut isolates a
  *      single panel on the right spanning effectively the full height of the
  *      region (see {@link isTallRightColumn}), take it — RTL reads that column
@@ -22,7 +32,9 @@ interface PanelWithId extends RawPanel {
  *      horizontal preference below.
  *   2. Otherwise prefer a HORIZONTAL cut (a full-width split). Manga reads row
  *      by row, so the group above the cut is read entirely before the group
- *      below.
+ *      below. Exception: when that cut would slice through a panel although a
+ *      clean column gutter exists, the panels are columns rather than rows, so
+ *      take the gutter (see {@link isColumnLayout}).
  *   3. Otherwise take a VERTICAL cut (a full-height split). RTL: the group to
  *      the RIGHT of the cut is read entirely before the group to the left.
  *   4. If no valid cut exists on either axis (genuinely overlapping boxes —
@@ -49,6 +61,7 @@ interface PanelWithId extends RawPanel {
 export function assignReadingOrder(
   rawPanels: RawPanel[],
   config: PanelDetectConfig = DEFAULT_PANEL_DETECT_CONFIG,
+  page: PageShape = {},
 ): Panel[] {
   const ro = config.readingOrder;
   if (rawPanels.length === 0) {
@@ -61,7 +74,8 @@ export function assignReadingOrder(
   }));
 
   const orderedIds: string[] = [];
-  xyCut(panels, ro, orderedIds);
+  const isSpread = (page.aspect ?? 0) >= ro.spreadMinAspect;
+  xyCut(panels, ro, orderedIds, isSpread);
 
   const orderById = new Map(orderedIds.map((id, i) => [id, i + 1]));
   return panels
@@ -94,12 +108,32 @@ interface Cut {
 
 /**
  * Recursively cut a group of panels and append leaf ids to `out` in reading
- * order.
+ * order. `spread` means the group may still hold panels from both pages of a
+ * two-page spread.
  */
-function xyCut(panels: PanelWithId[], ro: ReadingOrderConfig, out: string[]): void {
+function xyCut(
+  panels: PanelWithId[],
+  ro: ReadingOrderConfig,
+  out: string[],
+  spread: boolean,
+): void {
   if (panels.length === 1) {
     out.push(panels[0].id);
     return;
+  }
+
+  if (spread) {
+    const spine = bestValidCut(
+      panels,
+      'x',
+      ro.cleanCutMaxClip,
+      (cut) => Math.abs(cut.at - 0.5) <= ro.spineTolerance,
+    );
+    if (spine) {
+      xyCut(spine.second, ro, out, false);
+      xyCut(spine.first, ro, out, false);
+      return;
+    }
   }
 
   // Tall right-hand column exception: a clean vertical cut that isolates a
@@ -111,16 +145,16 @@ function xyCut(panels: PanelWithId[], ro: ReadingOrderConfig, out: string[]): vo
 
   // Prefer the least-straddle horizontal cut: manga reads row by row, top first.
   const h = columnFirst ? null : bestValidCut(panels, 'y', ro.maxStraddleRatio);
-  if (h) {
-    xyCut(h.first, ro, out);
-    xyCut(h.second, ro, out);
+  if (h && !isColumnLayout(h, v, ro)) {
+    xyCut(h.first, ro, out, spread);
+    xyCut(h.second, ro, out, spread);
     return;
   }
 
   // Otherwise the least-straddle vertical cut: RTL, right group first.
   if (v) {
-    xyCut(v.second, ro, out);
-    xyCut(v.first, ro, out);
+    xyCut(v.second, ro, out, spread);
+    xyCut(v.first, ro, out, spread);
     return;
   }
 
@@ -138,10 +172,41 @@ function xyCut(panels: PanelWithId[], ro: ReadingOrderConfig, out: string[]): vo
  * conditions (multi-panel right group, straddled cut, or a short right panel).
  */
 function isTallRightColumn(cut: Cut, panels: PanelWithId[], ro: ReadingOrderConfig): boolean {
-  if (cut.maxClipped > EPS || cut.second.length !== 1) return false;
+  if (cut.maxClipped > ro.cleanCutMaxClip || cut.second.length !== 1) return false;
   const top = Math.min(...panels.map((p) => lo(p, 'y')));
   const bottom = Math.max(...panels.map((p) => hi(p, 'y')));
   return cut.second[0].height >= ro.tallColumnMinHeightRatio * (bottom - top);
+}
+
+/**
+ * Is the group a set of columns rather than rows? True when the best row cut
+ * `h` slices through a panel while the best column cut `v` is clean: a gutter
+ * that runs unbroken separates what is read first from what is read last.
+ *
+ * A slice only counts when a panel really reaches into the next row. If the
+ * part past the row line mostly overlaps a panel on the other side, the boxes
+ * are just loose around a slanted edge. So the rows still stand when some line
+ * between the two groups has no panel truly reaching across it.
+ */
+function isColumnLayout(h: Cut, v: Cut | null, ro: ReadingOrderConfig): boolean {
+  if (v === null || v.maxClipped > ro.cleanCutMaxClip || h.maxClipped <= ro.cleanCutMaxClip) {
+    return false;
+  }
+  const reaches = (p: PanelWithId, from: number, to: number, others: PanelWithId[]): boolean => {
+    const excess = to - from;
+    if (excess <= ro.cleanCutMaxClip * p.height) return false;
+    return !others.some(
+      (o) =>
+        Math.min(hi(p, 'x'), hi(o, 'x')) - Math.max(p.x, o.x) > EPS &&
+        Math.min(to, hi(o, 'y')) - Math.max(from, o.y) > ro.looseOverlapMinRatio * excess,
+    );
+  };
+  const lines = [...h.first.map((p) => hi(p, 'y')), ...h.second.map((p) => p.y)];
+  return lines.every(
+    (line) =>
+      h.first.some((p) => reaches(p, line, hi(p, 'y'), h.second)) ||
+      h.second.some((p) => reaches(p, p.y, line, h.first)),
+  );
 }
 
 /**
@@ -200,15 +265,21 @@ function evaluateCut(panels: PanelWithId[], axis: Axis, p: number): Cut {
  * clean gutter, `maxClipped == 0`, always wins), breaking ties in favour of the
  * wider gutter and, failing that, the geometrically earlier cut position
  * (smaller `at`) — never input order, so the choice is a function of geometry
- * alone.
+ * alone. `accept` can rule out cuts, e.g. to look only near the spine.
  */
-function bestValidCut(panels: PanelWithId[], axis: Axis, maxStraddleRatio: number): Cut | null {
+function bestValidCut(
+  panels: PanelWithId[],
+  axis: Axis,
+  maxStraddleRatio: number,
+  accept?: (cut: Cut) => boolean,
+): Cut | null {
   let best: Cut | null = null;
 
   for (const candidate of panels) {
     const cut = evaluateCut(panels, axis, hi(candidate, axis));
     if (cut.first.length === 0 || cut.second.length === 0) continue;
     if (cut.maxClipped > maxStraddleRatio + EPS) continue;
+    if (accept && !accept(cut)) continue;
     if (
       best === null ||
       cut.maxClipped < best.maxClipped - EPS ||

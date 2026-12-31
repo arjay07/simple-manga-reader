@@ -126,6 +126,17 @@ describe('panel-data read-time order derivation', () => {
     }
   });
 
+  it('reads the right page of a two-page spread before the left', () => {
+    const box = (x: number, y: number): Panel => ({ ...LEFT, x, y, width: 0.48, height: 0.48 });
+    const spread = [box(0, 0), box(0, 0.5), box(0.52, 0), box(0.52, 0.5)];
+    insertPanelData(1, 3, spread, 'panels', 5, 0.25, 1.5);
+    insertPanelData(1, 4, spread, 'panels', 5, 0.25);
+
+    const xs = (page: number) => getPanelDataForPage(1, page)!.panels.map((p) => p.x);
+    expect(xs(3)).toEqual([0.52, 0.52, 0, 0]);
+    expect(xs(4)).toEqual([0.52, 0, 0.52, 0]);
+  });
+
   it('2.3 empty panels_json yields zero panels', () => {
     insertPanelData(1, 2, [], 'blank', 1, 0.25);
 

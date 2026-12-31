@@ -71,6 +71,9 @@ export async function POST(req: NextRequest) {
     // Extract page image via the format-agnostic page source
     const imageBuffer = await extractPageAsImage(filePath, row.format, pageNum);
 
+    const metadata = await sharp(imageBuffer).metadata();
+    const aspect = metadata.width && metadata.height ? metadata.width / metadata.height : null;
+
     // Run detection via the selected strategy
     const start = Date.now();
     const threshold = typeof confidenceThreshold === 'number' ? confidenceThreshold : 0.25;
@@ -78,10 +81,8 @@ export async function POST(req: NextRequest) {
       confidence: threshold,
     });
     const pageType = classifyPageType(rawPanels);
-    const panels = assignReadingOrder(rawPanels);
+    const panels = assignReadingOrder(rawPanels, undefined, { aspect });
     const processingTimeMs = Date.now() - start;
-
-    const metadata = await sharp(imageBuffer).metadata();
 
     // Encode page image as base64 JPEG for the client
     const jpegBuffer = await sharp(imageBuffer).jpeg({ quality: 80 }).toBuffer();
