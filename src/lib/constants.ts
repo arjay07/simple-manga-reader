@@ -14,6 +14,7 @@ export const STORAGE_KEYS = {
   focusMode: 'focusMode',
   debugMode: 'debugMode',
   librarySort: 'librarySort',
+  installDismissed: 'installDismissed',
   progress: (profileId: number | string, volumeId: number | string) =>
     `progress:${profileId}:${volumeId}`,
 } as const;

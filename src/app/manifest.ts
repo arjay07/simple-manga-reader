@@ -7,8 +7,10 @@ export default function manifest(): MetadataRoute.Manifest {
     name: 'Manga Reader',
     short_name: 'Manga',
     description: 'A local manga reader for browsing and reading manga collections',
-    start_url: `${basePath}/`,
-    scope: `${basePath}`,
+    // Matches the id browsers derived from the old start_url, so existing installs keep updating.
+    id: `${basePath}/`,
+    start_url: basePath || '/',
+    scope: basePath || '/',
     display: 'standalone',
     theme_color: '#0a0a0a',
     background_color: '#0a0a0a',

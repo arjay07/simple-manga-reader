@@ -6,12 +6,14 @@ import { useRouter } from 'next/navigation';
 import { useTheme } from './ThemeProvider';
 import { useAdmin } from './AdminProvider';
 import { useProfile } from './ProfileProvider';
+import { useInstall } from './InstallProvider';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { apiUrl } from '@/lib/basePath';
 import { ProfileAvatar } from './ProfileAvatar';
 import { SwitchTrack } from './ui/Switch';
 import {
   FolderIcon,
+  InstallIcon,
   ListIcon,
   MoonIcon,
   PanelsIcon,
@@ -35,6 +37,7 @@ export function HeaderMenu() {
   const { theme, toggleTheme } = useTheme();
   const { isAdmin, toggleAdmin } = useAdmin();
   const { profile } = useProfile();
+  const { canInstall, install } = useInstall();
   const router = useRouter();
 
   useClickOutside(
@@ -126,6 +129,18 @@ export function HeaderMenu() {
             <RefreshIcon size={18} className={`text-muted ${scanning ? 'animate-spin' : ''}`} />
             {scanning ? 'Scanning…' : 'Rescan library'}
           </button>
+          {canInstall && (
+            <button
+              onClick={() => {
+                setOpen(false);
+                install();
+              }}
+              className={ITEM}
+            >
+              <InstallIcon size={18} className="text-muted" />
+              Install app
+            </button>
+          )}
 
           <div className="my-1 border-t border-border" />
           <button role="switch" aria-checked={isAdmin} onClick={toggleAdmin} className={ITEM}>
