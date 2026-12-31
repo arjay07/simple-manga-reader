@@ -51,18 +51,25 @@ export async function detectPanelsMl(
   // Parse YOLO output
   const outputTensor = results[Object.keys(results)[0]];
   const debugDetections: DebugDetection[] = [];
-  const rawBoxes = parseYoloOutput(
+  // Weaker boxes than `confidence` are read only to back up inferred panels
+  const candidates = parseYoloOutput(
     outputTensor.data as Float32Array,
     outputTensor.dims as number[],
-    confidence,
+    Math.min(confidence, ml.gapBackingConfidence ?? confidence),
     debugDetections,
   );
+  const rawBoxes = candidates.filter((box) => box.confidence >= confidence);
 
   // Apply NMS
-  const nmsBoxes = nonMaximumSuppression(rawBoxes, ml.nmsIouThreshold, ml.containmentThreshold);
+  const nmsBoxes = nonMaximumSuppression(
+    rawBoxes,
+    ml.nmsIouThreshold,
+    ml.containmentThreshold,
+    ml.containmentExemptConfidence,
+  );
 
   // Convert from model coordinates back to normalized 0-1 image coordinates
-  const panels: RawPanel[] = nmsBoxes.map((box) => {
+  const toPanel = (box: YoloBox): RawPanel => {
     // Remove letterbox padding and scale back to original image
     const x1 = (box.x1 - padX) / scale;
     const y1 = (box.y1 - padY) / scale;
@@ -82,7 +89,8 @@ export async function detectPanelsMl(
       height: ny2 - ny,
       confidence: Math.round(box.confidence * 100) / 100,
     };
-  });
+  };
+  const panels = nmsBoxes.map(toPanel);
 
   // Extract a small grayscale buffer for whiteness checks during inference
   const SAMPLE_SIZE = 256;
@@ -99,12 +107,20 @@ export async function detectPanelsMl(
   // When checking blankness, exclude pixels covered by other panels so that
   // overlap with real content doesn't prevent filtering empty margins.
   const nonBlankPanels = panels.filter((p) => {
+    if (p.confidence >= ml.blankExemptConfidence) return true;
     const others = panels.filter((o) => o !== p && o.confidence >= p.confidence);
     return !isRegionBlank(p, grayscaleBuf, sampleW, sampleH, ml, others);
   });
 
   // Infer missing panels from uncovered page regions
-  const allPanels = inferMissingPanels(nonBlankPanels, grayscaleBuf, sampleW, sampleH, ml);
+  let allPanels = inferMissingPanels(nonBlankPanels, grayscaleBuf, sampleW, sampleH, ml);
+  if (ml.gapBackingConfidence !== null) {
+    // Detected panels come first; everything after them was inferred
+    const backing = candidates.map(toPanel);
+    allPanels = allPanels.filter(
+      (p, i) => i < nonBlankPanels.length || backing.some((b) => panelIoU(p, b) >= MIN_BACKING_IOU),
+    );
+  }
 
   // Classify page type
   const pageType = classifyPageType(allPanels);
@@ -262,12 +278,14 @@ function parseYoloOutput(
  * Non-maximum suppression + containment suppression.
  * Standard NMS removes overlapping boxes by IoU.
  * Containment suppression removes large low-confidence boxes that contain
- * smaller higher-confidence boxes inside them.
+ * smaller higher-confidence boxes inside them, unless they reach
+ * `containmentExemptConfidence`.
  */
 function nonMaximumSuppression(
   boxes: YoloBox[],
   iouThreshold: number,
   containmentThreshold: number,
+  containmentExemptConfidence: number,
 ): YoloBox[] {
   if (boxes.length === 0) return [];
 
@@ -298,6 +316,11 @@ function nonMaximumSuppression(
     let shouldSuppress = false;
     const outer = keep[i];
     const outerArea = (outer.x2 - outer.x1) * (outer.y2 - outer.y1);
+
+    if (outer.confidence >= containmentExemptConfidence) {
+      final.push(outer);
+      continue;
+    }
 
     for (let j = 0; j < keep.length; j++) {
       if (i === j) continue;
@@ -342,6 +365,19 @@ function computeIoU(a: YoloBox, b: YoloBox): number {
   return union > 0 ? intersection / union : 0;
 }
 
+function panelIoU(a: RawPanel, b: RawPanel): number {
+  const toBox = (p: RawPanel): YoloBox => ({
+    x1: p.x,
+    y1: p.y,
+    x2: p.x + p.width,
+    y2: p.y + p.height,
+    confidence: p.confidence,
+  });
+  return computeIoU(toBox(a), toBox(b));
+}
+
+// IoU at which a model box counts as backing up an inferred panel
+const MIN_BACKING_IOU = 0.5;
 // Minimum area of an inferred panel as fraction of page area
 const MIN_INFERRED_AREA = 0.05;
 // Page margin to ignore (panels at edges may not reach 0.0/1.0 exactly)

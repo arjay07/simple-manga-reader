@@ -92,7 +92,7 @@ The system SHALL implement an ML-based panel detection method using a YOLOv11 ON
 #### Scenario: Confidence filtering
 
 - **WHEN** the model produces detections with varying confidence scores
-- **THEN** only detections above a minimum confidence threshold (default 0.25) SHALL be included in the output
+- **THEN** only detections above a minimum confidence threshold (default 0.5) SHALL be included in the output
 
 ### Requirement: RTL reading order via recursive spatial partitioning
 

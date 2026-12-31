@@ -6,6 +6,7 @@ import sharp from 'sharp';
 import { getDb } from '@/lib/db';
 import { getMangaDir } from '@/lib/settings';
 import { extractPageAsImage } from '@/lib/panel-detect/extract-page';
+import { resolveConfidence } from '@/lib/panel-detect/config';
 import { getDetector, type DetectorName } from '@/lib/panel-detect/detector';
 import { assignReadingOrder } from '@/lib/panel-detect/reading-order';
 import { classifyPageType } from '@/lib/panel-detect/classify';
@@ -76,9 +77,8 @@ export async function POST(req: NextRequest) {
 
     // Run detection via the selected strategy
     const start = Date.now();
-    const threshold = typeof confidenceThreshold === 'number' ? confidenceThreshold : 0.25;
     const rawPanels = await getDetector(detectorName).detect(imageBuffer, {
-      confidence: threshold,
+      confidence: resolveConfidence(confidenceThreshold),
     });
     const pageType = classifyPageType(rawPanels);
     const panels = assignReadingOrder(rawPanels, undefined, { aspect });

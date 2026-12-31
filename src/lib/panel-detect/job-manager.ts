@@ -2,8 +2,10 @@ import path from 'path';
 import fs from 'fs';
 import { getDb } from '../db';
 import { getMangaDir } from '../settings';
-import { insertPanelData, getPanelDataForPage } from '../panel-data';
+import { deletePanelDataForVolume, insertPanelData, getPanelDataForPage } from '../panel-data';
+import { DEFAULT_PANEL_DETECT_CONFIG } from './config';
 import { getDetector } from './detector';
+import { downloadModel } from './model-downloader';
 import { classifyPageType } from './classify';
 import { assignReadingOrder } from './reading-order';
 import { imageAspect, openPageSource, type Format, type PageSource } from '../page-source';
@@ -44,7 +46,7 @@ class JobManager {
   private skippedPages = 0;
   private currentPage = 0;
   private startedAt = 0;
-  private confidenceThreshold = 0.25;
+  private confidenceThreshold = DEFAULT_PANEL_DETECT_CONFIG.ml.confidence;
   private pages: PageSummary[] = [];
   private error?: string;
 
@@ -125,10 +127,6 @@ class JobManager {
       throw new Error('Volume has no pages');
     }
 
-    if (force) {
-      db.prepare('DELETE FROM panel_data WHERE volume_id = ?').run(volumeId);
-    }
-
     // Reset state
     this.volumeId = volumeId;
     this.volumeTitle = volume.volume_title;
@@ -146,7 +144,7 @@ class JobManager {
     this.status = 'running';
 
     // Fire and forget — the loop runs in the background
-    this.processLoop(filePath, volume.format).catch((err) => {
+    this.processLoop(filePath, volume.format, force).catch((err) => {
       console.error('Panel generation job fatal error:', err);
       this.error = err instanceof Error ? err.message : 'Unknown error';
       this.status = 'error';
@@ -195,9 +193,15 @@ class JobManager {
     }
   }
 
-  private async processLoop(filePath: string, format: Format): Promise<void> {
+  private async processLoop(filePath: string, format: Format, force: boolean): Promise<void> {
     let source: PageSource | null = null;
     try {
+      // Fetch the model before a forced run deletes the panels it will replace,
+      // so a failed download leaves them in place.
+      await downloadModel();
+      if (this.cancelled) return;
+      if (force) deletePanelDataForVolume(this.volumeId);
+
       source = openPageSource(filePath, format);
 
       for (let page = 1; page <= this.totalPages; page++) {

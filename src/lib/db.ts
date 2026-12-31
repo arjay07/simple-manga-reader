@@ -80,6 +80,7 @@ export const SCHEMA_SQL = `
       id INTEGER PRIMARY KEY,
       series_id INTEGER REFERENCES series(id),
       status TEXT NOT NULL DEFAULT 'pending',
+      -- Always written explicitly (see resolveConfidence); this default is never used.
       confidence_threshold REAL NOT NULL DEFAULT 0.25,
       force INTEGER NOT NULL DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,

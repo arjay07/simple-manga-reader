@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { PageHeader } from '@/components/PageHeader';
 import { apiUrl } from '@/lib/basePath';
+import { DEFAULT_PANEL_DETECT_CONFIG } from '@/lib/panel-detect/config';
 import { DetectionCanvas } from '@/components/DetectionCanvas';
 import type { PanelDetectResponse, Panel } from '@/lib/panel-detect/types';
 import type { SeriesListItem, Volume as FullVolume } from '@/types';
@@ -48,7 +49,9 @@ function PanelDetectPage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<PanelDetectResponse | null>(null);
   const [copied, setCopied] = useState(false);
-  const [confidence, setConfidence] = useState(0.25);
+  // null until the slider is moved, so the server applies its own default
+  const [confidence, setConfidence] = useState<number | null>(null);
+  const shownConfidence = confidence ?? DEFAULT_PANEL_DETECT_CONFIG.ml.confidence;
   const [showJson, setShowJson] = useState(false);
   const initFromUrl = useRef(!!urlVolume);
   const shouldAutoAnalyze = useRef(!!urlSeries && !!urlVolume);
@@ -265,11 +268,11 @@ function PanelDetectPage() {
             min={0.05}
             max={0.95}
             step={0.05}
-            value={confidence}
+            value={shownConfidence}
             onChange={(e) => setConfidence(parseFloat(e.target.value))}
             className="flex-1 max-w-[200px] accent-accent"
           />
-          <span className="text-sm font-mono w-12 text-right">{confidence.toFixed(2)}</span>
+          <span className="text-sm font-mono w-12 text-right">{shownConfidence.toFixed(2)}</span>
         </div>
 
         {error && (
