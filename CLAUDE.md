@@ -51,7 +51,7 @@ Self-hosted manga reader. Next.js 16 App Router serves both the UI and API. Volu
 
 ### Providers (nested in layout.tsx)
 
-`ThemeProvider` → `AdminProvider` → `ProfileProvider` → children. All are client components using React context with localStorage persistence. `AdminProvider` mirrors the server's admin session and renders the sign-in dialog; it only hides controls.
+`ThemeProvider` → `AdminProvider` → `ProfileProvider` → `InstallProvider` → children. All are client components using React context with localStorage persistence. `AdminProvider` mirrors the server's admin session and renders the sign-in dialog; it only hides controls. `InstallProvider` offers installing the app: a banner on the library for touch devices and an "Install app" menu item. An inline script in `<head>` captures Chrome's install event (`src/lib/install-prompt.ts`), because it can fire before hydration; iOS has no such event and gets written steps. Chrome only fires it over HTTPS or on localhost.
 
 ### Admin access
 
