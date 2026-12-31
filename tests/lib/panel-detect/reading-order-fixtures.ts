@@ -499,4 +499,33 @@ export const READING_ORDER_FIXTURES: ReadingOrderFixture[] = [
     ],
     expectedOrder: ['p1', 'p3', 'p4', 'p6', 'p7', 'p2', 'p5'],
   },
+  {
+    name: 'Naruto volume id 303 p42',
+    description:
+      'Uneven boxes that are still rows: a tall top-left panel was only partly detected.',
+    verified: false,
+    panels: [
+      box(0.6015, 0.0012, 0.3234, 0.3664), // p1
+      box(0.0003, 0.0766, 0.3642, 0.1722), // p2
+      box(0.5075, 0.3555, 0.4179, 0.2635), // p3
+      box(0.0004, 0.4121, 0.4901, 0.2068), // p4
+      box(0.6575, 0.6486, 0.2666, 0.3506), // p5
+      box(0.2527, 0.6491, 0.3893, 0.3509), // p6
+      box(0.0008, 0.649, 0.2356, 0.351), // p7
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'],
+  },
+  {
+    name: 'Witch Hat Atelier volume id 419 p161',
+    description: 'Uneven boxes that are still rows: the large centre picture was not detected.',
+    verified: false,
+    panels: [
+      box(0.6991, 0.0005, 0.2997, 0.619), // p1
+      box(0.1004, 0.067, 0.2587, 0.4658), // p2
+      box(0.4869, 0.5486, 0.4287, 0.1898), // p3
+      box(0.4863, 0.7589, 0.4298, 0.1712), // p4
+      box(0.1009, 0.5486, 0.3735, 0.3819), // p5
+    ],
+    expectedOrder: ['p1', 'p2', 'p3', 'p4', 'p5'],
+  },
 ];
